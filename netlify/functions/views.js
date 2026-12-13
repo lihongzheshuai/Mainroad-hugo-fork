@@ -31,7 +31,12 @@ exports.handler = async function (event) {
   // Namespace invest.coderli.com slugs so they never collide with www.coderli.com slugs
   const slug = rawSlug.startsWith('invest-') ? rawSlug : `invest-${rawSlug}`;
   const apiBase = (process.env.API_BASE_URL || 'https://api.coderli.com').replace(/\/$/, '');
-  const token = (process.env.API_TOKEN || process.env.CODERLI_API_TOKEN || '').trim();
+  const token = (
+    process.env.API_TOKEN ||
+    process.env.CODERLI_API_TOKEN ||
+    process.env.NEXT_PUBLIC_API_TOKEN ||
+    ''
+  ).trim();
 
   if (!token) {
     return {
@@ -77,7 +82,8 @@ exports.handler = async function (event) {
     };
     const setCookie = upstream.headers.get('set-cookie');
     if (setCookie) {
-      respHeaders['Set-Cookie'] = setCookie;
+      // Rewrite upstream Domain if present so the browser stores the 2h anti-refresh cookie on invest.coderli.com
+      respHeaders['Set-Cookie'] = setCookie.replace(/;\s*Domain=[^;]+/gi, '');
     }
 
     if (!upstream.ok) {
