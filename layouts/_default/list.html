@@ -1,13 +1,20 @@
 {{ define "main" }}
 {{- $paginator := .Paginate .Pages -}}
+{{- $allPosts := where .Site.RegularPages "Type" "in" .Site.Params.mainSections -}}
+{{- $displayTitle := .Title -}}
+{{- if eq .Title "基金" -}}{{- $displayTitle = "基金反查" -}}{{- end -}}
 <div class="content-grid">
   <main>
-    <div class="list-header">
-      <div>
-        <h1>{{ .Title }}</h1>
-        <p>共收录 {{ len .Pages }} 篇公开免费投研复盘报告 · 按发布时间倒序</p>
+    <div class="filter-bar">
+      <div class="filter-pills">
+        <a href="{{ "/" | relURL }}" class="pill-btn">全部 ({{ len $allPosts }})</a>
+        <a href="{{ "/categories/%E4%B8%AA%E8%82%A1%E9%A2%84%E8%AD%A6/" | relURL }}" class="pill-btn{{ if eq .Title "个股预警" }} active{{ end }}">个股预警</a>
+        <a href="{{ "/categories/%E9%BE%99%E8%99%8E%E6%A6%9C/" | relURL }}" class="pill-btn{{ if eq .Title "龙虎榜" }} active{{ end }}">龙虎榜</a>
+        <a href="{{ "/categories/%E5%9F%BA%E9%87%91/" | relURL }}" class="pill-btn{{ if eq .Title "基金" }} active{{ end }}">基金反查</a>
+        <a href="{{ "/categories/%E5%91%A8%E6%9C%AB%E6%B7%B1%E5%BA%A6/" | relURL }}" class="pill-btn{{ if eq .Title "周末深度" }} active{{ end }}">周末深度</a>
+        <a href="{{ "/categories/%E6%9C%9F%E8%B4%A7%E8%A7%82%E5%AF%9F/" | relURL }}" class="pill-btn{{ if eq .Title "期货观察" }} active{{ end }}">期货观察</a>
       </div>
-      <a href="{{ "/" | relURL }}" class="pill-btn">← 返回全部复盘</a>
+      <span class="filter-count mono">「{{ $displayTitle }}」共 {{ len .Pages }} 篇 · 第 {{ $paginator.PageNumber }} / {{ $paginator.TotalPages }} 页</span>
     </div>
 
     <div class="feed-list" id="feed-list">

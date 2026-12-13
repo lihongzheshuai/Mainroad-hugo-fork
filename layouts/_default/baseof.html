@@ -37,7 +37,7 @@
     })();
   </script>
 
-  <link rel="stylesheet" href="{{ "css/invest-lab.css" | relURL }}?v=20261213v2">
+  <link rel="stylesheet" href="{{ "css/invest-lab.css" | relURL }}?v=20261213v3">
 
   {{- if not hugo.IsServer -}}
     {{- with .Site.Params.adsenseClient -}}
@@ -81,23 +81,38 @@
         </span>
       </a>
 
-      {{- $curPath := .RelPermalink -}}
-      {{- $curCats := .Params.categories | default slice -}}
+      {{- $curPathLower := lower .RelPermalink -}}
+      {{- $activeMenu := "" -}}
+      {{- if .IsHome -}}
+        {{- $activeMenu = "全部复盘" -}}
+      {{- else if hasPrefix $curPathLower "/about" -}}
+        {{- $activeMenu = "指标说明" -}}
+      {{- else if eq .Kind "term" -}}
+        {{- if eq .Title "个股预警" -}}{{- $activeMenu = "个股预警" -}}
+        {{- else if eq .Title "龙虎榜" -}}{{- $activeMenu = "龙虎榜" -}}
+        {{- else if eq .Title "基金" -}}{{- $activeMenu = "基金反查" -}}
+        {{- else if eq .Title "周末深度" -}}{{- $activeMenu = "周末深度" -}}
+        {{- else if eq .Title "期货观察" -}}{{- $activeMenu = "期货观察" -}}
+        {{- else -}}{{- $activeMenu = "全部复盘" -}}
+        {{- end -}}
+      {{- else if .IsPage -}}
+        {{- $curCats := .Params.categories | default slice -}}
+        {{- $primary := "" -}}
+        {{- if gt (len $curCats) 0 -}}{{- $primary = index $curCats 0 -}}{{- end -}}
+        {{- if eq $primary "个股预警" -}}{{- $activeMenu = "个股预警" -}}
+        {{- else if eq $primary "龙虎榜" -}}{{- $activeMenu = "龙虎榜" -}}
+        {{- else if eq $primary "基金" -}}{{- $activeMenu = "基金反查" -}}
+        {{- else if eq $primary "周末深度" -}}{{- $activeMenu = "周末深度" -}}
+        {{- else if eq $primary "期货观察" -}}{{- $activeMenu = "期货观察" -}}
+        {{- else -}}{{- $activeMenu = "全部复盘" -}}
+        {{- end -}}
+      {{- else -}}
+        {{- $activeMenu = "全部复盘" -}}
+      {{- end -}}
       <nav class="main-nav" aria-label="主栏目">
         {{- range .Site.Menus.main -}}
-          {{- $isActive := false -}}
-          {{- if and (eq .URL "/") $.IsHome -}}
-            {{- $isActive = true -}}
-          {{- else if and (ne .URL "/") (hasPrefix $curPath .URL) -}}
-            {{- $isActive = true -}}
-          {{- else if and $.IsPage (gt (len $curCats) 0) -}}
-            {{- if and (eq .Name "个股预警") (in $curCats "个股预警") -}}{{- $isActive = true -}}{{- end -}}
-            {{- if and (eq .Name "龙虎榜") (in $curCats "龙虎榜") -}}{{- $isActive = true -}}{{- end -}}
-            {{- if and (eq .Name "基金反查") (in $curCats "基金") -}}{{- $isActive = true -}}{{- end -}}
-            {{- if and (eq .Name "周末深度") (in $curCats "周末深度") -}}{{- $isActive = true -}}{{- end -}}
-            {{- if and (eq .Name "期货观察") (in $curCats "期货观察") -}}{{- $isActive = true -}}{{- end -}}
-          {{- end -}}
-          <a href="{{ .URL | relURL }}" class="nav-link{{ if $isActive }} active{{ end }}">{{ .Name }}</a>
+          {{- $isActive := eq .Name $activeMenu -}}
+          <a href="{{ .URL | relURL }}" class="nav-link{{ if $isActive }} active{{ end }}"{{ if $isActive }} aria-current="page"{{ end }}>{{ .Name }}</a>
         {{- end -}}
       </nav>
 
@@ -115,8 +130,8 @@
 
   <nav class="mobile-nav-bar" aria-label="移动端栏目导航">
     {{- range .Site.Menus.main -}}
-      {{- $mActive := or (and (eq .URL "/") $.IsHome) (and (ne .URL "/") (hasPrefix $curPath .URL)) -}}
-      <a href="{{ .URL | relURL }}" class="nav-link{{ if $mActive }} active{{ end }}">{{ .Name }}</a>
+      {{- $mActive := eq .Name $activeMenu -}}
+      <a href="{{ .URL | relURL }}" class="nav-link{{ if $mActive }} active{{ end }}"{{ if $mActive }} aria-current="page"{{ end }}>{{ .Name }}</a>
     {{- end -}}
   </nav>
 

@@ -1,20 +1,23 @@
 {{- $cats := .Params.categories | default slice -}}
-{{- $primaryCat := "复盘" -}}
+{{- $rawCat := "" -}}
+{{- if gt (len $cats) 0 -}}{{- $rawCat = index $cats 0 -}}{{- end -}}
+{{- $primaryCat := "全部复盘" -}}
 {{- $kickerClass := "kicker-brand" -}}
-{{- if in $cats "个股预警" -}}
-  {{- $primaryCat = "个股极值预警" -}}{{- $kickerClass = "kicker-alert" -}}
-{{- else if in $cats "期货观察" -}}
-  {{- $primaryCat = "期货跨市场" -}}{{- $kickerClass = "kicker-down" -}}
-{{- else if in $cats "周末深度" -}}
-  {{- $primaryCat = "周末深度" -}}{{- $kickerClass = "kicker-purple" -}}
-{{- else if in $cats "龙虎榜" -}}
-  {{- $primaryCat = "龙虎榜复盘" -}}{{- $kickerClass = "kicker-up" -}}
-{{- else if in $cats "基金" -}}
-  {{- $primaryCat = "基金反查" -}}{{- $kickerClass = "kicker-brand" -}}
-{{- else if in $cats "资讯" -}}
-  {{- $primaryCat = "财经资讯" -}}{{- $kickerClass = "kicker-brand" -}}
-{{- else if gt (len $cats) 0 -}}
-  {{- $primaryCat = index $cats 0 -}}
+{{- $catURL := "/" -}}
+{{- if eq $rawCat "个股预警" -}}
+  {{- $primaryCat = "个股预警" -}}{{- $kickerClass = "kicker-alert" -}}{{- $catURL = "/categories/%E4%B8%AA%E8%82%A1%E9%A2%84%E8%AD%A6/" -}}
+{{- else if eq $rawCat "期货观察" -}}
+  {{- $primaryCat = "期货观察" -}}{{- $kickerClass = "kicker-down" -}}{{- $catURL = "/categories/%E6%9C%9F%E8%B4%A7%E8%A7%82%E5%AF%9F/" -}}
+{{- else if eq $rawCat "周末深度" -}}
+  {{- $primaryCat = "周末深度" -}}{{- $kickerClass = "kicker-purple" -}}{{- $catURL = "/categories/%E5%91%A8%E6%9C%AB%E6%B7%B1%E5%BA%A6/" -}}
+{{- else if eq $rawCat "龙虎榜" -}}
+  {{- $primaryCat = "龙虎榜" -}}{{- $kickerClass = "kicker-up" -}}{{- $catURL = "/categories/%E9%BE%99%E8%99%8E%E6%A6%9C/" -}}
+{{- else if eq $rawCat "基金" -}}
+  {{- $primaryCat = "基金反查" -}}{{- $kickerClass = "kicker-brand" -}}{{- $catURL = "/categories/%E5%9F%BA%E9%87%91/" -}}
+{{- else if eq $rawCat "资讯" -}}
+  {{- $primaryCat = "财经资讯" -}}{{- $kickerClass = "kicker-brand" -}}{{- $catURL = "/" -}}
+{{- else if ne $rawCat "" -}}
+  {{- $primaryCat = $rawCat -}}
 {{- end -}}
 
 {{- $excerpt := .Description -}}
@@ -33,7 +36,7 @@
 <article class="post-card">
   <div class="card-top">
     <div class="card-badges">
-      <span class="cat-kicker {{ $kickerClass }}"><span class="cat-dot"></span>{{ $primaryCat }}</span>
+      <a href="{{ $catURL | relURL }}" class="cat-kicker {{ $kickerClass }}"><span class="cat-dot"></span>{{ $primaryCat }}</a>
       <time class="card-date mono" datetime="{{ .Date.Format "2006-01-02T15:04:05+08:00" }}">{{ .Date.Format "2006-01-02 15:04" }}</time>
       {{- if .File -}}
       <span class="card-views mono hidden" data-view-slug="invest-{{ .File.ContentBaseName }}"></span>
