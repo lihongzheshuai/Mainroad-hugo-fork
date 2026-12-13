@@ -12,7 +12,9 @@
   <meta property="og:type" content="{{ if .IsPage }}article{{ else }}website{{ end }}">
   <meta property="og:url" content="{{ .Permalink }}">
   <meta property="og:site_name" content="{{ .Site.Title }}">
-  <link rel="shortcut icon" href="{{ "favicon.ico" | relURL }}">
+  <link rel="icon" type="image/svg+xml" href="{{ "favicon.svg" | relURL }}?v=2">
+  <link rel="icon" href="{{ "favicon.ico" | relURL }}?v=2" sizes="any">
+  <link rel="apple-touch-icon" sizes="180x180" href="{{ "apple-touch-icon.png" | relURL }}?v=2">
   {{- with .OutputFormats.Get "rss" -}}
   <link rel="alternate" type="application/rss+xml" href="{{ .RelPermalink }}" title="{{ $.Site.Title }}">
   {{- end -}}
@@ -35,7 +37,7 @@
     })();
   </script>
 
-  <link rel="stylesheet" href="{{ "css/invest-lab.css" | relURL }}?v=20261213">
+  <link rel="stylesheet" href="{{ "css/invest-lab.css" | relURL }}?v=20261213v2">
 
   {{- if not hugo.IsServer -}}
     {{- with .Site.Params.adsenseClient -}}
@@ -126,7 +128,7 @@
     <div class="footer-inner">
       <div>&copy; {{ now.Format "2006" }} {{ .Site.Title }} (invest.coderli.com) · 全部统计基于公开免费市场数据，不构成任何投资建议。</div>
       <div class="footer-links">
-        <a href="{{ "/about/" | relURL }}">关于与免责声明</a>
+        <a href="{{ "/about/" | relURL }}">指标说明与免责声明</a>
         <a href="{{ "/index.xml" | relURL }}">RSS 订阅</a>
         <a href="https://www.coderli.com/" target="_blank" rel="noopener">OneCoder 主站</a>
         <a href="https://wiki.coderli.com/" target="_blank" rel="noopener">信奥知识库</a>
@@ -135,6 +137,6 @@
   </footer>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script src="{{ "js/invest-lab.js" | relURL }}?v=20261213" defer></script>
+  <script src="{{ "js/invest-lab.js" | relURL }}?v=20261213v2" defer></script>
 </body>
 </html>

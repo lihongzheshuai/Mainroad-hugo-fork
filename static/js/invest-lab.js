@@ -175,6 +175,60 @@
     });
   }
 
+  function initViewCounters() {
+    // 1. Single article page: POST /api/views/<slug> to increment & display real-time count
+    var artEl = document.getElementById('article-view-count');
+    if (artEl) {
+      var slug = (artEl.getAttribute('data-view-slug') || '').trim();
+      var txtEl = artEl.querySelector('.vc-text');
+      if (slug) {
+        fetch('/api/views/' + encodeURIComponent(slug), {
+          method: 'POST',
+          credentials: 'same-origin'
+        })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (data) {
+            if (data && typeof data.views === 'number') {
+              if (txtEl) txtEl.textContent = data.views.toLocaleString() + ' 次阅读';
+            } else {
+              artEl.classList.add('hidden');
+            }
+          })
+          .catch(function () {
+            artEl.classList.add('hidden');
+          });
+      }
+    }
+
+    // 2. Homepage / category feed cards: read-only GET /api/views/<slug> (throttled queue)
+    var cardEls = Array.prototype.slice.call(document.querySelectorAll('.card-views[data-view-slug]'));
+    if (!cardEls.length) return;
+    var idx = 0;
+    var maxWorkers = 4;
+    function worker() {
+      if (idx >= cardEls.length) return;
+      var el = cardEls[idx++];
+      var slug = (el.getAttribute('data-view-slug') || '').trim();
+      if (!slug) { worker(); return; }
+      fetch('/api/views/' + encodeURIComponent(slug), {
+        method: 'GET',
+        credentials: 'same-origin'
+      })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (data) {
+          if (data && typeof data.views === 'number') {
+            el.textContent = data.views.toLocaleString() + ' 阅读';
+            el.classList.remove('hidden');
+          }
+        })
+        .catch(function () {})
+        .finally(worker);
+    }
+    for (var w = 0; w < Math.min(maxWorkers, cardEls.length); w++) {
+      worker();
+    }
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     updateThemeBtn(document.documentElement.getAttribute('data-theme') || 'light');
     var scale = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--font-scale')) || 1.0;
@@ -182,5 +236,6 @@
     if (btn) btn.textContent = 'Aa ' + Math.round(scale * 100) + '%';
     enhanceArticle();
     initSearchFilter();
+    initViewCounters();
   });
 })();

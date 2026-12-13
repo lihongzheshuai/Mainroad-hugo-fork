@@ -33,7 +33,7 @@
         <a href="{{ "/categories/%E5%91%A8%E6%9C%AB%E6%B7%B1%E5%BA%A6/" | relURL }}" class="pill-btn">周末深度</a>
         <a href="{{ "/categories/%E6%9C%9F%E8%B4%A7%E8%A7%82%E5%AF%9F/" | relURL }}" class="pill-btn">期货观察</a>
       </div>
-      <span class="filter-count mono">第 {{ $paginator.PageNumber }} / {{ $paginator.TotalPages }} 页 · 100% 公开免费数据</span>
+      <span class="filter-count mono">第 {{ $paginator.PageNumber }} / {{ $paginator.TotalPages }} 页 · <a href="{{ "/about/" | relURL }}" style="color:var(--brand);font-weight:650;">指标口径与作用 →</a></span>
     </div>
 
     <div class="feed-list" id="feed-list">
