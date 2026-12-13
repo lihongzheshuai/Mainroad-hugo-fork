@@ -1,12 +1,12 @@
 {
-  "updated_at": "2026-12-13 08:49 CST",
+  "updated_at": "2026-12-13 08:50 CST",
   "cards": [
     {
       "title": "全A股债比 (ERP)",
-      "tag": "公开估值监控",
+      "tag": "PE近10年 30%分位",
       "tone": "brand",
-      "value": "更新中",
-      "sub": "全A中位PE · 10Y国债收益率"
+      "value": "+5.15%",
+      "sub": "全A中位PE 32.4x · 10Y国债 1.52%"
     },
     {
       "title": "龙虎榜多空攻防",
