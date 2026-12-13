@@ -1,0 +1,63 @@
+{{ define "main" }}
+{{- with .Site.Data.market_pulse -}}
+<section class="pulse-bar" aria-label="最新市场数据脉搏">
+  {{- range .cards -}}
+  <div class="pulse-card tone-{{ .tone | default "brand" }}">
+    <div class="pulse-head">
+      <span class="pulse-title">{{ .title }}</span>
+      <span class="pulse-tag tag-{{ .tone | default "brand" }} mono">{{ .tag }}</span>
+    </div>
+    <div class="pulse-value mono">{{ .value }}</div>
+    <div class="pulse-sub">
+      {{- range $i, $seg := split .sub " · " -}}
+        {{- if gt $i 0 }} <span class="pulse-dot">·</span> {{ end -}}
+        <span class="nowrap">{{ $seg }}</span>
+      {{- end -}}
+    </div>
+  </div>
+  {{- end -}}
+</section>
+{{- end -}}
+
+{{- $pages := where .Site.RegularPages "Type" "in" .Site.Params.mainSections -}}
+{{- $paginator := .Paginate $pages -}}
+
+<div class="content-grid">
+  <main>
+    <div class="filter-bar">
+      <div class="filter-pills">
+        <a href="{{ "/" | relURL }}" class="pill-btn active">全部 ({{ len $pages }})</a>
+        <a href="{{ "/categories/%E4%B8%AA%E8%82%A1%E9%A2%84%E8%AD%A6/" | relURL }}" class="pill-btn">个股极值预警</a>
+        <a href="{{ "/categories/%E9%BE%99%E8%99%8E%E6%A6%9C/" | relURL }}" class="pill-btn">龙虎榜</a>
+        <a href="{{ "/categories/%E5%9F%BA%E9%87%91/" | relURL }}" class="pill-btn">基金反查</a>
+        <a href="{{ "/categories/%E5%91%A8%E6%9C%AB%E6%B7%B1%E5%BA%A6/" | relURL }}" class="pill-btn">周末深度</a>
+        <a href="{{ "/categories/%E6%9C%9F%E8%B4%A7%E8%A7%82%E5%AF%9F/" | relURL }}" class="pill-btn">期货观察</a>
+      </div>
+      <span class="filter-count mono">第 {{ $paginator.PageNumber }} / {{ $paginator.TotalPages }} 页 · 100% 公开免费数据</span>
+    </div>
+
+    <div class="feed-list" id="feed-list">
+      {{- range $idx, $post := $paginator.Pages -}}
+        {{ partial "post-card.html" $post }}
+        {{- if or (eq $idx 1) (eq $idx 7) -}}
+          {{ partial "ad-unit.html" (dict "Site" $.Site "slot" $.Site.Params.adsenseSlotInFeed "format" "fluid" "layout" "in-article") }}
+        {{- end -}}
+      {{- end -}}
+    </div>
+
+    {{- if gt $paginator.TotalPages 1 -}}
+    <nav class="pagination" aria-label="分页导航">
+      {{- if $paginator.HasPrev -}}
+        <a class="page-btn" href="{{ $paginator.Prev.URL }}">← 上一页</a>
+      {{- end -}}
+      <span class="page-info mono">{{ $paginator.PageNumber }} / {{ $paginator.TotalPages }}</span>
+      {{- if $paginator.HasNext -}}
+        <a class="page-btn" href="{{ $paginator.Next.URL }}">下一页 →</a>
+      {{- end -}}
+    </nav>
+    {{- end -}}
+  </main>
+
+  {{ partial "sidebar-home.html" . }}
+</div>
+{{ end }}

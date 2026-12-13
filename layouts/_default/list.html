@@ -1,0 +1,41 @@
+{{ define "main" }}
+{{- $paginator := .Paginate .Pages -}}
+<div class="content-grid">
+  <main>
+    <div class="list-header">
+      <div>
+        <h1>{{ .Title }}</h1>
+        <p>共收录 {{ len .Pages }} 篇公开免费投研复盘报告 · 按发布时间倒序</p>
+      </div>
+      <a href="{{ "/" | relURL }}" class="pill-btn">← 返回全部复盘</a>
+    </div>
+
+    <div class="feed-list" id="feed-list">
+      {{- range $idx, $post := $paginator.Pages -}}
+        {{ partial "post-card.html" $post }}
+        {{- if or (eq $idx 1) (eq $idx 7) -}}
+          {{ partial "ad-unit.html" (dict "Site" $.Site "slot" $.Site.Params.adsenseSlotInFeed "format" "fluid" "layout" "in-article") }}
+        {{- end -}}
+      {{- else -}}
+        <div class="post-card">
+          <p class="card-excerpt" style="margin:0;">该专栏最新报告即将自动生成上线，请稍后刷新查看。</p>
+        </div>
+      {{- end -}}
+    </div>
+
+    {{- if gt $paginator.TotalPages 1 -}}
+    <nav class="pagination" aria-label="分页导航">
+      {{- if $paginator.HasPrev -}}
+        <a class="page-btn" href="{{ $paginator.Prev.URL }}">← 上一页</a>
+      {{- end -}}
+      <span class="page-info mono">{{ $paginator.PageNumber }} / {{ $paginator.TotalPages }}</span>
+      {{- if $paginator.HasNext -}}
+        <a class="page-btn" href="{{ $paginator.Next.URL }}">下一页 →</a>
+      {{- end -}}
+    </nav>
+    {{- end -}}
+  </main>
+
+  {{ partial "sidebar-home.html" . }}
+</div>
+{{ end }}

@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light" data-ad-client="{{ .Site.Params.adsenseClient | default "ca-pub-7615326632728696" }}" data-ad-slot="{{ .Site.Params.adsenseSlotArticle | default "2477304429" }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ if .IsHome }}{{ .Site.Title }} · {{ .Site.Params.logo.subtitle }}{{ else }}{{ .Title }} - {{ .Site.Title }}{{ end }}</title>
+  {{- $desc := .Description | default .Site.Params.description -}}
+  <meta name="description" content="{{ $desc }}">
+  <link rel="canonical" href="{{ .Permalink }}">
+  <meta property="og:title" content="{{ if .IsHome }}{{ .Site.Title }}{{ else }}{{ .Title }}{{ end }}">
+  <meta property="og:description" content="{{ $desc }}">
+  <meta property="og:type" content="{{ if .IsPage }}article{{ else }}website{{ end }}">
+  <meta property="og:url" content="{{ .Permalink }}">
+  <meta property="og:site_name" content="{{ .Site.Title }}">
+  <link rel="shortcut icon" href="{{ "favicon.ico" | relURL }}">
+  {{- with .OutputFormats.Get "rss" -}}
+  <link rel="alternate" type="application/rss+xml" href="{{ .RelPermalink }}" title="{{ $.Site.Title }}">
+  {{- end -}}
+
+  <!-- Zero-FOUC theme & visitor font-scale restoration -->
+  <script>
+    (function(){
+      try {
+        var t = localStorage.getItem('invest_theme');
+        if (t === 'dark' || t === 'light') {
+          document.documentElement.setAttribute('data-theme', t);
+        } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+        var s = parseFloat(localStorage.getItem('invest_font_scale'));
+        if (s >= 0.85 && s <= 1.2) {
+          document.documentElement.style.setProperty('--font-scale', String(s));
+        }
+      } catch(e) {}
+    })();
+  </script>
+
+  <link rel="stylesheet" href="{{ "css/invest-lab.css" | relURL }}?v=20261213">
+
+  {{- if not hugo.IsServer -}}
+    {{- with .Site.Params.adsenseClient -}}
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={{ . }}" crossorigin="anonymous"></script>
+    {{- end -}}
+    {{- with .Site.Config.Services.GoogleAnalytics.ID -}}
+    <script async src="https://www.googletagmanager.com/gtag/js?id={{ . }}"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', '{{ . }}');
+    </script>
+    {{- end -}}
+    {{- with .Site.Params.baiduAnalyticsId -}}
+    <script>
+      var _hmt = _hmt || [];
+      (function() {
+        var hm = document.createElement("script");
+        hm.src = "https://hm.baidu.com/hm.js?{{ . }}";
+        var s = document.getElementsByTagName("script")[0];
+        s.parentNode.insertBefore(hm, s);
+      })();
+    </script>
+    {{- end -}}
+  {{- end -}}
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="{{ "/" | relURL }}" class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline>
+            <polyline points="16 7 22 7 22 13"></polyline>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-title">{{ .Site.Title }}</span>
+          <span class="brand-sub">{{ .Site.Params.logo.subtitle }}</span>
+        </span>
+      </a>
+
+      {{- $curPath := .RelPermalink -}}
+      {{- $curCats := .Params.categories | default slice -}}
+      <nav class="main-nav" aria-label="主栏目">
+        {{- range .Site.Menus.main -}}
+          {{- $isActive := false -}}
+          {{- if and (eq .URL "/") $.IsHome -}}
+            {{- $isActive = true -}}
+          {{- else if and (ne .URL "/") (hasPrefix $curPath .URL) -}}
+            {{- $isActive = true -}}
+          {{- else if and $.IsPage (gt (len $curCats) 0) -}}
+            {{- if and (eq .Name "个股预警") (in $curCats "个股预警") -}}{{- $isActive = true -}}{{- end -}}
+            {{- if and (eq .Name "龙虎榜") (in $curCats "龙虎榜") -}}{{- $isActive = true -}}{{- end -}}
+            {{- if and (eq .Name "基金反查") (in $curCats "基金") -}}{{- $isActive = true -}}{{- end -}}
+            {{- if and (eq .Name "周末深度") (in $curCats "周末深度") -}}{{- $isActive = true -}}{{- end -}}
+            {{- if and (eq .Name "期货观察") (in $curCats "期货观察") -}}{{- $isActive = true -}}{{- end -}}
+          {{- end -}}
+          <a href="{{ .URL | relURL }}" class="nav-link{{ if $isActive }} active{{ end }}">{{ .Name }}</a>
+        {{- end -}}
+      </nav>
+
+      <div class="header-actions">
+        <button id="font-btn" type="button" class="icon-btn mono" onclick="cycleFont()" title="切换阅读字号">Aa 100%</button>
+        <button id="theme-btn" type="button" class="icon-btn" onclick="toggleTheme()" title="切换浅色/深色主题">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+          <span id="theme-label">深色</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="mobile-nav-bar" aria-label="移动端栏目导航">
+    {{- range .Site.Menus.main -}}
+      {{- $mActive := or (and (eq .URL "/") $.IsHome) (and (ne .URL "/") (hasPrefix $curPath .URL)) -}}
+      <a href="{{ .URL | relURL }}" class="nav-link{{ if $mActive }} active{{ end }}">{{ .Name }}</a>
+    {{- end -}}
+  </nav>
+
+  <div class="page-shell">
+    {{ block "main" . }}{{ end }}
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>&copy; {{ now.Format "2006" }} {{ .Site.Title }} (invest.coderli.com) · 全部统计基于公开免费市场数据，不构成任何投资建议。</div>
+      <div class="footer-links">
+        <a href="{{ "/about/" | relURL }}">关于与免责声明</a>
+        <a href="{{ "/index.xml" | relURL }}">RSS 订阅</a>
+        <a href="https://www.coderli.com/" target="_blank" rel="noopener">OneCoder 主站</a>
+        <a href="https://wiki.coderli.com/" target="_blank" rel="noopener">信奥知识库</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="{{ "js/invest-lab.js" | relURL }}?v=20261213" defer></script>
+</body>
+</html>

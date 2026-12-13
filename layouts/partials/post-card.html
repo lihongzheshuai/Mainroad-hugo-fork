@@ -1,0 +1,68 @@
+{{- $cats := .Params.categories | default slice -}}
+{{- $primaryCat := "复盘" -}}
+{{- $kickerClass := "kicker-brand" -}}
+{{- if in $cats "个股预警" -}}
+  {{- $primaryCat = "个股极值预警" -}}{{- $kickerClass = "kicker-alert" -}}
+{{- else if in $cats "期货观察" -}}
+  {{- $primaryCat = "期货跨市场" -}}{{- $kickerClass = "kicker-down" -}}
+{{- else if in $cats "周末深度" -}}
+  {{- $primaryCat = "周末深度" -}}{{- $kickerClass = "kicker-purple" -}}
+{{- else if in $cats "龙虎榜" -}}
+  {{- $primaryCat = "龙虎榜复盘" -}}{{- $kickerClass = "kicker-up" -}}
+{{- else if in $cats "基金" -}}
+  {{- $primaryCat = "基金反查" -}}{{- $kickerClass = "kicker-brand" -}}
+{{- else if in $cats "资讯" -}}
+  {{- $primaryCat = "财经资讯" -}}{{- $kickerClass = "kicker-brand" -}}
+{{- else if gt (len $cats) 0 -}}
+  {{- $primaryCat = index $cats 0 -}}
+{{- end -}}
+
+{{- $excerpt := .Description -}}
+{{- if not $excerpt -}}
+  {{- $plain := .Plain -}}
+  {{- $plain = replaceRE `⚠️\s*免责声明[：:].*?投资建议[。！!]?` "" $plain -}}
+  {{- $plain = replaceRE `免责声明[：:].*?投资建议[。！!]?` "" $plain -}}
+  {{- $plain = replaceRE `本报告由自动化数据程序.*?仅供参考[。！!]?` "" $plain -}}
+  {{- $plain = replaceRE `所有统计结果仅供参考.*?独立审慎决策[。！!]?` "" $plain -}}
+  {{- $plain = replaceRE `[\r\n\t]+` " " $plain -}}
+  {{- $plain = replaceRE `\s{2,}` " " $plain -}}
+  {{- $plain = trim $plain " \t\n\r" -}}
+  {{- $excerpt = $plain | truncate 135 -}}
+{{- end -}}
+
+<article class="post-card">
+  <div class="card-top">
+    <div class="card-badges">
+      <span class="cat-kicker {{ $kickerClass }}"><span class="cat-dot"></span>{{ $primaryCat }}</span>
+      <time class="card-date mono" datetime="{{ .Date.Format "2006-01-02T15:04:05+08:00" }}">{{ .Date.Format "2006-01-02 15:04" }}</time>
+    </div>
+    <button type="button" class="share-mini" onclick="sharePost({{ .Title | jsonify }}, {{ .Permalink | jsonify }}, {{ $excerpt | truncate 70 | jsonify }})" aria-label="分享文章">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+      <span class="share-text">一键分享</span>
+    </button>
+  </div>
+
+  <h2 class="card-title"><a href="{{ .RelPermalink }}">{{ .Title }}</a></h2>
+
+  {{- if $excerpt -}}
+  <p class="card-excerpt">{{ $excerpt }}</p>
+  {{- end -}}
+
+  {{- with .Params.chips -}}
+  <div class="card-metrics mono">
+    {{- range . -}}
+    <span class="metric-chip {{ .tone | default "" }}">{{ .text }}</span>
+    {{- end -}}
+  </div>
+  {{- else -}}
+    {{- with .Params.tags -}}
+    <div class="card-metrics">
+      {{- range first 3 . -}}
+        {{- if ne . "" -}}
+        <span class="metric-chip">#{{ . }}</span>
+        {{- end -}}
+      {{- end -}}
+    </div>
+    {{- end -}}
+  {{- end -}}
+</article>

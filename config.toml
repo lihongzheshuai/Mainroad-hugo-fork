@@ -4,55 +4,72 @@ languageCode = "zh-cn"
 defaultContentLanguage = "zh-cn"
 hasCJKLanguage = true
 theme = "mainroad"
+enableRobotsTXT = true
+summaryLength = 110
 
-[services.disqus]
-  shortname = "" # Enable Disqus by entering your Disqus shortname
 [services.googleAnalytics]
-  ID = "G-5L9P03RR0R" # Enable Google Analytics by entering your tracking ID
+  ID = "G-5L9P03RR0R"
 
 [pagination]
-  pagerSize = 10
+  pagerSize = 12
+
+[markup]
+  [markup.goldmark]
+    [markup.goldmark.renderer]
+      unsafe = true
+  [markup.tableOfContents]
+    startLevel = 2
+    endLevel = 3
 
 [[menu.main]]
-  name = "首页"
+  name = "全部复盘"
   weight = 10
   url = "/"
 [[menu.main]]
-  name = "文章"
+  name = "个股预警"
   weight = 20
-  url = "/post/"
+  url = "/categories/%E4%B8%AA%E8%82%A1%E9%A2%84%E8%AD%A6/"
+[[menu.main]]
+  name = "龙虎榜"
+  weight = 30
+  url = "/categories/%E9%BE%99%E8%99%8E%E6%A6%9C/"
+[[menu.main]]
+  name = "基金反查"
+  weight = 40
+  url = "/categories/%E5%9F%BA%E9%87%91/"
+[[menu.main]]
+  name = "周末深度"
+  weight = 50
+  url = "/categories/%E5%91%A8%E6%9C%AB%E6%B7%B1%E5%BA%A6/"
+[[menu.main]]
+  name = "期货观察"
+  weight = 60
+  url = "/categories/%E6%9C%9F%E8%B4%A7%E8%A7%82%E5%AF%9F/"
 [[menu.main]]
   name = "关于"
-  weight = 30
+  weight = 70
   url = "/about/"
 
 [Params]
   dateformat = "2006-01-02 15:04"
-  description = "记录投资思考与实践"
+  description = "基于 100% 公开免费数据的 A 股龙虎榜、公募重仓基金反查、个股 99 分位极值预警与期货跨市场投研复盘平台。"
   opengraph = true
   twitter_cards = false
   readmore = true
-  authorbox = true
+  authorbox = false
   pager = true
   post_meta = ["date", "categories"]
-  mainSections = ["post", "docs"]
+  mainSections = ["post"]
   toc = true
+  adsenseClient = "ca-pub-7615326632728696"
+  adsenseSlotArticle = "2477304429"
+  adsenseSlotInFeed = "2477304429"
+  adsenseSlotSidebar = "2477304429"
+  baiduAnalyticsId = "943c63c7a9068494185af0dd67fe04b9"
 
 [Params.author]
-  name = "OneInvester"
-  bio = "探索投资的奥秘，分享有价值的思考。"
-  avatar = "img/avatar.png"
+  name = "OneInvestor"
+  bio = "用公开免费数据做客观统计与复盘，不预测涨跌，不推荐个股。"
 
 [Params.logo]
-  subtitle = "Invest Lab"
-
-
-[Params.sidebar]
-  home = "right"
-  list = "right"
-  single = "right"
-  widgets = ["search", "recent", "categories", "taglist"]
-
-[Params.widgets]
-  recent_num = 5
-  tags_counter = false
+  subtitle = "INVEST LAB · 公开数据投研"

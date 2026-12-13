@@ -1,0 +1,62 @@
+<aside class="sidebar">
+  <div class="side-card">
+    <div class="side-title">
+      <span>自动研报发布时刻表</span>
+      <span class="mono" style="font-size:11px; color:var(--ink-muted);">UTC+8</span>
+    </div>
+    <div class="sched-list">
+      <div class="sched-row"><span class="sched-time mono"><span class="sched-day">工作日</span>18:05</span><span class="sched-name">龙虎榜席位与游资复盘</span></div>
+      <div class="sched-row"><span class="sched-time mono"><span class="sched-day">工作日</span>18:16</span><span class="sched-name">强势股重仓基金反查</span></div>
+      <div class="sched-row"><span class="sched-time mono"><span class="sched-day">工作日</span>18:25</span><span class="sched-name">温度计与个股99分位预警</span></div>
+      <div class="sched-row"><span class="sched-time mono"><span class="sched-day">周六</span>09:30</span><span class="sched-name">A股估值/风格/转债周报</span></div>
+      <div class="sched-row"><span class="sched-time mono"><span class="sched-day">周六</span>15:00</span><span class="sched-name">龙虎榜与游资周度图谱</span></div>
+      <div class="sched-row"><span class="sched-time mono"><span class="sched-day">周日</span>09:30</span><span class="sched-name">ETF份额与公募归因周报</span></div>
+      <div class="sched-row"><span class="sched-time mono"><span class="sched-day">周日</span>15:00</span><span class="sched-name">股指基差与期货跨市观察</span></div>
+    </div>
+  </div>
+
+  <div class="side-sticky">
+    <div class="side-card">
+      <div class="side-title">
+        <span>本页快搜 &amp; 核心专栏</span>
+        <span class="mono" style="font-size:11px; color:var(--ink-muted);">100% 免费</span>
+      </div>
+      <input id="local-feed-search" class="side-search" type="search" placeholder="输入关键词过滤当前列表..." aria-label="过滤当前列表" style="margin-bottom: 10px;">
+      <div class="cat-list">
+        {{- $catMap := .Site.Taxonomies.categories -}}
+        {{- $items := slice
+          (dict "label" "龙虎榜复盘" "key" "龙虎榜" "url" "/categories/%E9%BE%99%E8%99%8E%E6%A6%9C/")
+          (dict "label" "重仓基金反查" "key" "基金" "url" "/categories/%E5%9F%BA%E9%87%91/")
+          (dict "label" "个股极值统计预警" "key" "个股预警" "url" "/categories/%E4%B8%AA%E8%82%A1%E9%A2%84%E8%AD%A6/")
+          (dict "label" "周末深度数据周报" "key" "周末深度" "url" "/categories/%E5%91%A8%E6%9C%AB%E6%B7%B1%E5%BA%A6/")
+          (dict "label" "股指与商品期货观察" "key" "期货观察" "url" "/categories/%E6%9C%9F%E8%B4%A7%E8%A7%82%E5%AF%9F/")
+          (dict "label" "财经资讯摘要" "key" "资讯" "url" "/categories/%E8%B5%84%E8%AE%AF/")
+        -}}
+        {{- range $items -}}
+          {{- $cnt := 0 -}}
+          {{- with index $catMap .key -}}{{- $cnt = len . -}}{{- end -}}
+          <a href="{{ .url | relURL }}" class="cat-row">
+            <span>{{ .label }}</span>
+            {{- if gt $cnt 0 -}}
+              <span class="cat-cnt mono">{{ $cnt }}</span>
+            {{- else -}}
+              <span class="cat-new mono">NEW</span>
+            {{- end -}}
+          </a>
+        {{- end -}}
+      </div>
+    </div>
+
+    {{ partial "ad-unit.html" (dict "Site" .Site "slot" .Site.Params.adsenseSlotSidebar "format" "auto" "layout" "") }}
+
+    <div class="side-card">
+      <div class="side-title"><span>OneCoder 站点矩阵</span></div>
+      <div class="eco-links">
+        <a href="https://www.coderli.com/" target="_blank" rel="noopener" class="eco-link">技术主博客</a>
+        <a href="https://wiki.coderli.com/" target="_blank" rel="noopener" class="eco-link">信奥知识库</a>
+        <a href="https://oi.coderli.com/" target="_blank" rel="noopener" class="eco-link">信奥闯关台</a>
+        <a href="{{ "/about/" | relURL }}" class="eco-link">关于与声明</a>
+      </div>
+    </div>
+  </div>
+</aside>

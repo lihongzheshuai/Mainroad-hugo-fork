@@ -1,0 +1,19 @@
+{{- $client := .Site.Params.adsenseClient | default "ca-pub-7615326632728696" -}}
+{{- $slot := .slot | default (.Site.Params.adsenseSlotArticle | default "2477304429") -}}
+{{- $format := .format | default "fluid" -}}
+{{- $layout := .layout | default "in-article" -}}
+{{- $cls := .class | default "" -}}
+<div class="ad-slot {{ $cls }}" aria-label="赞助推荐">
+  <div class="ad-header">
+    <span>赞助推荐</span>
+    <span class="ad-badge">AD</span>
+  </div>
+  <ins class="adsbygoogle"
+       style="display:block; text-align:center;"
+       {{- if $layout }} data-ad-layout="{{ $layout }}"{{- end }}
+       data-ad-format="{{ $format }}"
+       {{- if eq $format "auto" }} data-full-width-responsive="true"{{- end }}
+       data-ad-client="{{ $client }}"
+       data-ad-slot="{{ $slot }}"></ins>
+  <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+</div>

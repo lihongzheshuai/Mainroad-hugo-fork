@@ -1,0 +1,123 @@
+{{ define "main" }}
+{{- $cats := .Params.categories | default slice -}}
+{{- $primaryCat := "复盘" -}}
+{{- $catTagClass := "tag-brand" -}}
+{{- $catURL := "/" -}}
+{{- if in $cats "个股预警" -}}
+  {{- $primaryCat = "个股极值预警" -}}{{- $catTagClass = "tag-alert" -}}{{- $catURL = "/categories/%E4%B8%AA%E8%82%A1%E9%A2%84%E8%AD%A6/" -}}
+{{- else if in $cats "期货观察" -}}
+  {{- $primaryCat = "期货跨市场" -}}{{- $catTagClass = "tag-down" -}}{{- $catURL = "/categories/%E6%9C%9F%E8%B4%A7%E8%A7%82%E5%AF%9F/" -}}
+{{- else if in $cats "周末深度" -}}
+  {{- $primaryCat = "周末深度" -}}{{- $catTagClass = "tag-purple" -}}{{- $catURL = "/categories/%E5%91%A8%E6%9C%AB%E6%B7%B1%E5%BA%A6/" -}}
+{{- else if in $cats "龙虎榜" -}}
+  {{- $primaryCat = "龙虎榜复盘" -}}{{- $catTagClass = "tag-up" -}}{{- $catURL = "/categories/%E9%BE%99%E8%99%8E%E6%A6%9C/" -}}
+{{- else if in $cats "基金" -}}
+  {{- $primaryCat = "基金反查" -}}{{- $catTagClass = "tag-brand" -}}{{- $catURL = "/categories/%E5%9F%BA%E9%87%91/" -}}
+{{- else if gt (len $cats) 0 -}}
+  {{- $primaryCat = index $cats 0 -}}
+{{- end -}}
+
+<div class="content-grid">
+  <article class="article-shell">
+    <div class="breadcrumb">
+      <div>
+        <a href="{{ "/" | relURL }}">首页</a>
+        <span style="margin:0 6px;">/</span>
+        <a href="{{ $catURL | relURL }}">{{ $primaryCat }}</a>
+        <span style="margin:0 6px;">/</span>
+        <span class="mono">{{ .Date.Format "2006-01-02" }}</span>
+      </div>
+      <button type="button" class="share-mini" style="border-color:var(--border-hairline);" onclick="sharePost({{ .Title | jsonify }}, {{ .Permalink | jsonify }}, {{ .Description | default "" | jsonify }})">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+        <span>复制标题与链接</span>
+      </button>
+    </div>
+
+    <h1 class="article-h1">{{ .Title }}</h1>
+
+    <div class="article-meta-row mono">
+      <span class="pulse-tag {{ $catTagClass }}">{{ $primaryCat }}</span>
+      <time datetime="{{ .Date.Format "2006-01-02T15:04:05+08:00" }}">{{ .Date.Format "2006-01-02 15:04" }} CST</time>
+      <span>约 {{ .ReadingTime }} 分钟阅读</span>
+      <span>100% 公开免费数据统计</span>
+    </div>
+
+    {{- with .Params.kpis -}}
+    <div class="kpi-strip">
+      {{- range . -}}
+      <div class="kpi-box">
+        <div class="kpi-k">{{ .label }}</div>
+        <div class="kpi-v {{ .tone | default "" }} mono">{{ .value }}</div>
+        {{- with .sub -}}<div class="kpi-sub mono">{{ . }}</div>{{- end -}}
+      </div>
+      {{- end -}}
+    </div>
+    {{- end -}}
+
+    {{- if eq .Section "post" -}}
+    <div class="disclaimer-bar">
+      免责声明：本报告全部基于公开免费市场接口与本地历史数据库客观统计，不构成任何投资建议或买卖依据，请独立审慎决策。
+    </div>
+    {{ partial "ad-unit.html" (dict "Site" .Site "slot" .Site.Params.adsenseSlotArticle "format" "fluid" "layout" "in-article" "class" "ad-slot-article") }}
+    {{- end -}}
+
+    <div id="article-prose" class="prose">
+      {{ .Content }}
+    </div>
+
+    {{- with .Params.tags -}}
+    <div class="post-tags">
+      {{- range . -}}
+        {{- if ne . "" -}}
+        <a class="tag-chip" href="{{ printf "/tags/%s/" (urlize .) | relURL }}">#{{ . }}</a>
+        {{- end -}}
+      {{- end -}}
+    </div>
+    {{- end -}}
+
+    {{- if eq .Section "post" -}}
+    {{ partial "ad-unit.html" (dict "Site" .Site "slot" .Site.Params.adsenseSlotArticle "format" "fluid" "layout" "in-article" "class" "ad-slot-article") }}
+
+    {{- if or .PrevInSection .NextInSection -}}
+    <nav class="post-pager" aria-label="上下篇导航">
+      {{- with .NextInSection -}}
+      <a class="pager-card" href="{{ .RelPermalink }}">
+        <div class="pager-dir">← 较新一篇</div>
+        <div class="pager-title">{{ .Title }}</div>
+      </a>
+      {{- else -}}<div></div>{{- end -}}
+      {{- with .PrevInSection -}}
+      <a class="pager-card" href="{{ .RelPermalink }}" style="text-align:right;">
+        <div class="pager-dir">较早一篇 →</div>
+        <div class="pager-title">{{ .Title }}</div>
+      </a>
+      {{- end -}}
+    </nav>
+    {{- end -}}
+    {{- end -}}
+  </article>
+
+  <aside class="sidebar">
+    <div class="side-sticky">
+      <div id="toc-card" class="side-card hidden">
+        <div class="side-title"><span>本篇目录</span><span class="mono" style="font-size:11px; color:var(--ink-muted);">TOC</span></div>
+        <div id="dynamic-toc" class="toc-list"></div>
+      </div>
+
+      {{ partial "ad-unit.html" (dict "Site" .Site "slot" .Site.Params.adsenseSlotSidebar "format" "auto" "layout" "") }}
+
+      <div class="side-card">
+        <div class="side-title"><span>近期最新研报</span></div>
+        <div class="cat-list">
+          {{- range first 6 (where (where .Site.RegularPages "Type" "in" .Site.Params.mainSections) "RelPermalink" "ne" .RelPermalink) -}}
+          <a href="{{ .RelPermalink }}" class="cat-row" style="align-items:flex-start; flex-direction:column; gap:2px;">
+            <span class="recent-clamp">{{ .Title }}</span>
+            <span class="cat-cnt mono" style="font-size:11px;">{{ .Date.Format "01-02 15:04" }}</span>
+          </a>
+          {{- end -}}
+        </div>
+      </div>
+    </div>
+  </aside>
+</div>
+{{ end }}
