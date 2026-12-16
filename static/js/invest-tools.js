@@ -932,24 +932,24 @@
 
     const verdict =
       maxPairPct >= 60
-        ? { txt: "高度撞车（严重同质）", cls: "up" }
+        ? { txt: "高度撞车（同质明显）", cls: "up" }
         : maxPairPct >= 30
-        ? { txt: "中度重叠（需留意集中）", cls: "" }
+        ? { txt: "中度重叠（留意集中）", cls: "ov-warn" }
         : { txt: "分散良好（互补性强）", cls: "down" };
 
     $("ov-kpis").innerHTML = `
       <div class="tools-kpi"><div class="tools-kpi-k">最高两两重仓重合度</div><div class="tools-kpi-v mono ${verdict.cls}">${maxPairPct}% <span style="font-size:12px;font-weight:500;">(${maxPairLabel})</span></div></div>
-      <div class="tools-kpi"><div class="tools-kpi-k">组合健康诊断</div><div class="tools-kpi-v ${verdict.cls}" style="font-size:15px;">${verdict.txt}</div></div>
+      <div class="tools-kpi"><div class="tools-kpi-k">组合健康诊断</div><div class="tools-kpi-v ${verdict.cls}" style="font-size:14.5px;">${verdict.txt}</div></div>
       <div class="tools-kpi"><div class="tools-kpi-k">被多只基金撞车股票</div><div class="tools-kpi-v mono">${crashedStocks.length} 只 <span class="muted" style="font-size:12px;">/ 共 ${allStocks.length} 只</span></div></div>
       <div class="tools-kpi"><div class="tools-kpi-k">等权穿透前十集中度</div><div class="tools-kpi-v mono">${top10Penetrated.toFixed(1)}%</div></div>
     `;
 
     const shortName = (fc, idx) => {
       const n = (fmap[fc] || [fc])[0];
-      return `F${idx + 1} ${n.length > 9 ? n.slice(0, 9) + "…" : n}`;
+      return `F${idx + 1} ${n.length > 10 ? n.slice(0, 10) + "…" : n}`;
     };
     const mHead = `<thead><tr><th>基金对比</th>${codes
-      .map((fc, i) => `<th class="num" title="${esc((fmap[fc] || [fc])[0])} (${esc(fc)})">${esc(shortName(fc, i))}</th>`)
+      .map((fc, i) => `<th class="num" title="${esc((fmap[fc] || [fc])[0])} (${esc(fc)})"><span class="ov-idx mono">F${i + 1}</span></th>`)
       .join("")}</tr></thead>`;
     const mBody = `<tbody>${codes
       .map((fc, i) => {
