@@ -523,7 +523,7 @@ ins.adsbygoogle[data-ad-status="unfilled"] {
 .pager-title { font-size: 13.8px; font-weight: 700; color: var(--ink-primary); line-height: 1.4; }
 
 /* TOC */
-.toc-list { display: flex; flex-direction: column; gap: 4px; font-size: 12.8px; max-height: 320px; overflow-y: auto; }
+.toc-list { display: flex; flex-direction: column; gap: 4px; font-size: 12.8px; max-height: 240px; overflow-y: auto; }
 .toc-item {
   color: var(--ink-secondary); padding: 5px 8px; border-left: 2px solid transparent;
   border-radius: 0 6px 6px 0; transition: all 140ms ease; line-height: 1.4;
