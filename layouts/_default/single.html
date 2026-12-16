@@ -63,16 +63,33 @@
     </div>
     {{- end -}}
 
-    {{- if eq .Section "post" -}}
+    {{- if or (eq .Section "post") (eq .Section "youzi") -}}
     <div class="disclaimer-bar">
       客观声明：本报告全部基于公开免费数据自动统计，不构成投资建议。不熟悉指标口径？<a href="{{ "/about/" | relURL }}" style="color:var(--brand);font-weight:650;text-decoration:underline;text-underline-offset:2px;">查看全站指标统计逻辑与作用 →</a>
     </div>
+    {{- if eq .Section "post" -}}
     {{ partial "ad-unit.html" (dict "Site" .Site "slot" .Site.Params.adsenseSlotArticle "format" "fluid" "layout" "in-article" "class" "ad-slot-article") }}
+    {{- end -}}
     {{- end -}}
 
     <div id="article-prose" class="prose">
       {{ .Content }}
     </div>
+
+    {{- if or (eq .Section "post") (eq .Section "youzi") -}}
+    <div class="tools-post-cta">
+      <div class="tools-post-cta-head">
+        <span class="tools-home-badge mono">FREE TOOLS</span>
+        <strong>想自查手里持仓股被哪些公募基金重仓，或追踪顶级游资近 30 日动向？</strong>
+      </div>
+      <div class="tools-post-cta-links">
+        <a class="tools-home-btn" href="{{ "/tools/?tab=fund" | relURL }}">🏦 查股票重仓基金</a>
+        <a class="tools-home-btn" href="{{ "/tools/?tab=fhold" | relURL }}">📑 查基金/经理持仓</a>
+        <a class="tools-home-btn" href="{{ "/tools/?tab=youzi" | relURL }}">🐉 游资常青榜 &amp; 共振</a>
+        <a class="tools-home-btn" href="{{ "/tools/?tab=thermo" | relURL }}">🌡️ 收盘温度计</a>
+      </div>
+    </div>
+    {{- end -}}
 
     {{- with .Params.tags -}}
     <div class="post-tags">
@@ -84,7 +101,7 @@
     </div>
     {{- end -}}
 
-    {{- if eq .Section "post" -}}
+    {{- if or (eq .Section "post") (eq .Section "youzi") -}}
     {{ partial "ad-unit.html" (dict "Site" .Site "slot" "9994356075" "format" "autorelaxed" "layout" "" "class" "ad-slot-article") }}
 
     {{- if or .PrevInSection .NextInSection -}}

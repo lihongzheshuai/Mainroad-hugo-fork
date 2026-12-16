@@ -102,6 +102,53 @@
       });
     });
 
+    // 1B. Auto-link A-share 6-digit stock codes (including `<code>002979</code>`) & top Youzi names to /tools/
+    var YOUZI_RE = /(章盟主|陈小群|作手新一|佛山系|方新侠|宁波桑田路|玉兰路|湖里大道|山东帮|思明南路|杭州帮|中山东路|欢乐海岸|曲江池|消闲派|炒股养家|赵老哥|小鳄鱼|上塘路|宁波敢死队|城管希|北京帮|呼家楼|孙哥)/g;
+    var STOCK_EXACT_RE = /^(?:00|30|60|68|83|87|92)\d{4}$/;
+    var STOCK_RE = /\b((?:00|30|60|68|83|87|92)\d{4})\b/g;
+
+    prose.querySelectorAll('code').forEach(function (codeEl) {
+      if (codeEl.closest('a, pre')) return;
+      var txt = (codeEl.textContent || '').trim();
+      if (!STOCK_EXACT_RE.test(txt)) return;
+      var a = document.createElement('a');
+      a.className = 'auto-tool-link mono';
+      a.href = '/tools/?tab=fund&code=' + txt;
+      a.title = '点击反查 ' + txt + ' 公募重仓基金';
+      codeEl.parentNode.insertBefore(a, codeEl);
+      a.appendChild(codeEl);
+    });
+
+    var linkTargets = prose.querySelectorAll('td, li, strong, h3, h4');
+    linkTargets.forEach(function (el) {
+      if (el.closest('a, code, pre')) return;
+      var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null);
+      var textNodes = [];
+      var n;
+      while ((n = walker.nextNode())) {
+        if (!n.parentElement || n.parentElement.closest('a, code, pre')) continue;
+        if (STOCK_RE.test(n.nodeValue) || YOUZI_RE.test(n.nodeValue)) {
+          textNodes.push(n);
+        }
+        STOCK_RE.lastIndex = 0;
+        YOUZI_RE.lastIndex = 0;
+      }
+      textNodes.forEach(function (tn) {
+        var raw = tn.nodeValue;
+        var html = raw
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+          .replace(STOCK_RE, '<a class="auto-tool-link mono" href="/tools/?tab=fund&code=$1" title="点击反查 $1 公募重仓基金">$1</a>')
+          .replace(YOUZI_RE, function (m) {
+            return '<a class="auto-tool-link" href="/tools/?tab=youzi&name=' + encodeURIComponent(m) + '" title="点击查看「' + m + '」近30日龙虎榜明细">' + m + '</a>';
+          });
+        if (html !== raw) {
+          var span = document.createElement('span');
+          span.innerHTML = html;
+          tn.parentNode.replaceChild(span, tn);
+        }
+      });
+    });
+
     // 2. Build clean sidebar TOC from H2 headings
     var h2s = Array.prototype.slice.call(prose.querySelectorAll('h2'));
     var tocList = document.getElementById('dynamic-toc');

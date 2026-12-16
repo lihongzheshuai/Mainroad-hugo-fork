@@ -823,6 +823,40 @@ ins.adsbygoogle[data-ad-status="unfilled"] {
 .down, .tools-table td.down { color: var(--down); }
 .flat, .muted, .tools-table td.flat, .tools-table td.muted { color: var(--ink-muted); }
 
+/* Institution vs Youzi resonance / divergence badges & report-to-tools CTA */
+.tools-sig-res, .tools-sig-div {
+  display: inline-block; font-size: 10.5px; font-weight: 700;
+  padding: 1px 5px; border-radius: 4px; vertical-align: middle;
+}
+.tools-sig-res { background: var(--up-bg); color: var(--up); border: 1px solid var(--up-border); }
+.tools-sig-div { background: var(--alert-bg); color: var(--alert); border: 1px solid var(--alert-border); }
+
+.tools-post-cta {
+  margin: 22px 0 14px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--brand-border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.tools-post-cta-head {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+  font-size: 13.8px; color: var(--ink-primary);
+}
+.tools-post-cta-links { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.auto-tool-link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-decoration-color: var(--brand);
+  text-underline-offset: 3px;
+  transition: color 120ms ease;
+}
+.auto-tool-link:hover { color: var(--brand); text-decoration-style: solid; }
+
 @media (max-width: 720px) {
   .tools-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tools-hero, .tools-card { padding: 14px; }

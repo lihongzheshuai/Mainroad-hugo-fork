@@ -1,0 +1,45 @@
+{{ define "main" }}
+<div class="content-grid">
+  <article class="article-shell">
+    <div class="breadcrumb">
+      <div>
+        <a href="{{ "/" | relURL }}">首页</a>
+        <span style="margin:0 6px;">/</span>
+        <a href="{{ "/tools/?tab=youzi" | relURL }}">数据工具</a>
+        <span style="margin:0 6px;">/</span>
+        <span>顶级游资常青档案库</span>
+      </div>
+    </div>
+
+    <h1 class="article-h1">{{ .Title }}</h1>
+    <div class="article-meta-row mono">
+      <span class="pulse-tag tag-up">游资档案</span>
+      <span>每日盘后自动刷新</span>
+      <span>100% 公开龙虎榜数据统计</span>
+    </div>
+
+    <div id="article-prose" class="prose">
+      {{ .Content }}
+    </div>
+
+    <div style="margin: 18px 0;">
+      {{ partial "ad-unit.html" (dict "Site" .Site "slot" "9994356075" "format" "autorelaxed" "layout" "" "class" "ad-slot-article") }}
+    </div>
+  </article>
+
+  <aside class="sidebar">
+    <div class="side-sticky">
+      <div class="side-card">
+        <div class="side-title"><span>免费交互查询工具</span><span class="mono" style="font-size:11px;color:var(--down);">免登录</span></div>
+        <div class="cat-list">
+          <a href="{{ "/tools/?tab=youzi" | relURL }}" class="cat-row"><span>🐉 游资常青榜 &amp; 机构共振</span><span class="mono">→</span></a>
+          <a href="{{ "/tools/?tab=fund" | relURL }}" class="cat-row"><span>🏦 查股票·公募重仓反查</span><span class="mono">→</span></a>
+          <a href="{{ "/tools/?tab=fhold" | relURL }}" class="cat-row"><span>📑 查基金/经理前十持仓</span><span class="mono">→</span></a>
+          <a href="{{ "/tools/?tab=thermo" | relURL }}" class="cat-row"><span>🌡️ 全A收盘温度计</span><span class="mono">→</span></a>
+        </div>
+      </div>
+      {{ partial "ad-unit.html" (dict "Site" .Site "slot" .Site.Params.adsenseSlotSidebar "format" "auto" "layout" "") }}
+    </div>
+  </aside>
+</div>
+{{ end }}
