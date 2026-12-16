@@ -1,7 +1,8 @@
 {{- $client := .Site.Params.adsenseClient | default "ca-pub-7615326632728696" -}}
 {{- $slot := .slot | default (.Site.Params.adsenseSlotArticle | default "2477304429") -}}
 {{- $format := .format | default "fluid" -}}
-{{- $layout := .layout | default "in-article" -}}
+{{- $layout := "" -}}
+{{- if eq $format "fluid" -}}{{- $layout = .layout | default "in-article" -}}{{- end -}}
 {{- $cls := .class | default "" -}}
 <div class="ad-slot {{ $cls }}" aria-label="广告推荐">
   <ins class="adsbygoogle"
