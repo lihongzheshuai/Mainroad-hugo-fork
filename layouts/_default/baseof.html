@@ -37,7 +37,7 @@
     })();
   </script>
 
-  <link rel="stylesheet" href="{{ "css/invest-lab.css" | relURL }}?v=20261216v1">
+  <link rel="stylesheet" href="{{ "css/invest-lab.css" | relURL }}?v=20261216v2">
 
   {{- if not hugo.IsServer -}}
     {{- with .Site.Params.adsenseClient -}}
@@ -85,6 +85,8 @@
       {{- $activeMenu := "" -}}
       {{- if .IsHome -}}
         {{- $activeMenu = "全部复盘" -}}
+      {{- else if hasPrefix $curPathLower "/tools" -}}
+        {{- $activeMenu = "数据工具" -}}
       {{- else if hasPrefix $curPathLower "/about" -}}
         {{- $activeMenu = "指标说明" -}}
       {{- else if eq .Kind "term" -}}
@@ -152,6 +154,6 @@
   </footer>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script src="{{ "js/invest-lab.js" | relURL }}?v=20261216v1" defer></script>
+  <script src="{{ "js/invest-lab.js" | relURL }}?v=20261216v2" defer></script>
 </body>
 </html>

@@ -26,6 +26,10 @@ summaryLength = 110
   weight = 10
   url = "/"
 [[menu.main]]
+  name = "数据工具"
+  weight = 15
+  url = "/tools/"
+[[menu.main]]
   name = "个股预警"
   weight = 20
   url = "/categories/%E4%B8%AA%E8%82%A1%E9%A2%84%E8%AD%A6/"
