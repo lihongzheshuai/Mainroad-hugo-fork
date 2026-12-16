@@ -1,4 +1,4 @@
-/* invest.coderli.com/tools/ v2 — 100% Client-Side Static Data Workbench (Zero Origin Load) */
+/* invest.coderli.com/tools/ v3 — 100% Untruncated Full-Search + Full-Pagination Static Data Workbench */
 (function () {
   "use strict";
 
@@ -8,6 +8,7 @@
     index: null,
     shards: {},
     fundIndex: null,
+    fundMetaMap: null, // fund_code -> [name, type, manager]
     fholdShards: {},
     youzi: null,
     thermo: null,
@@ -15,16 +16,38 @@
 
   const state = {
     tab: "fund",
+    // Tab 1A: Full Stock Ranking (all 3,121 stocks)
     stockRankMode: "top", // top | add | cut
+    rankQuery: "",
+    rankInd: "",
+    rankPage: 1,
+    rankSize: 25,
+    // Tab 1B: Single Stock Full Holding Funds (100% untruncated)
     selectedCode: "",
-    selectedFunds: [],
+    selectedFunds: [], // raw [fc, ratio, prevR]
+    fdQuery: "",
+    fdStatus: "all", // all | new | add | cut | flat
+    fdPage: 1,
+    fdSize: 25,
+    // Tab 2: Fund / Manager Lookup (all 13,491 funds)
     selectedFundCode: "",
     fholdQuery: "",
+    fholdType: "",
+    fholdPage: 1,
+    fholdSize: 25,
+    // Tab 3: Youzi Radar (all 37 Youzi + all records)
     yzDays: 30,
     yzSignal: "all", // all | resonance | divergence
     yzSelected: "",
     yzQuery: "",
+    yzShowAllCards: false,
+    yzPage: 1,
+    yzSize: 25,
+    // Tab 4: Thermometer (Top 100 each)
     thList: "top_amt",
+    thQuery: "",
+    thPage: 1,
+    thSize: 25,
   };
 
   const $ = (id) => document.getElementById(id);
@@ -62,6 +85,15 @@
     return res.json();
   }
 
+  function showToast(msg) {
+    const t = $("toast");
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(showToast._tm);
+    showToast._tm = setTimeout(() => t.classList.remove("show"), 2000);
+  }
+
   function updateUrl() {
     const u = new URL(window.location.href);
     u.searchParams.set("tab", state.tab);
@@ -81,13 +113,87 @@
     window.history.replaceState(null, "", u.pathname + u.search);
   }
 
-  function showToast(msg) {
-    const t = $("toast");
-    if (!t) return;
-    t.textContent = msg;
-    t.classList.add("show");
-    clearTimeout(showToast._tm);
-    showToast._tm = setTimeout(() => t.classList.remove("show"), 2000);
+  /* ===================== REUSABLE PAGINATION WIDGET ===================== */
+  function renderPager(elId, total, page, pageSize, onPage, onSize) {
+    const box = $(elId);
+    if (!box) return;
+    if (total <= 0) {
+      box.innerHTML = "";
+      return;
+    }
+    const totalPages = Math.max(1, Math.ceil(total / pageSize));
+    const cur = Math.min(Math.max(1, page), totalPages);
+    const start = (cur - 1) * pageSize + 1;
+    const end = Math.min(total, cur * pageSize);
+
+    // Compact page window (up to 5 page numbers around current)
+    let winStart = Math.max(1, cur - 2);
+    let winEnd = Math.min(totalPages, winStart + 4);
+    winStart = Math.max(1, winEnd - 4);
+    const pageNums = [];
+    for (let p = winStart; p <= winEnd; p++) pageNums.push(p);
+
+    box.innerHTML = `
+      <div class="tools-pager-info mono">
+        第 <strong>${start}–${end}</strong> 条 / 共 <strong>${total}</strong> 条（${cur}/${totalPages} 页）
+      </div>
+      <div class="tools-pager-ctrl">
+        <button type="button" class="tools-pg-btn" data-pg="1" ${cur <= 1 ? "disabled" : ""}>首页</button>
+        <button type="button" class="tools-pg-btn" data-pg="${cur - 1}" ${cur <= 1 ? "disabled" : ""}>上一页</button>
+        ${pageNums
+          .map(
+            (p) =>
+              `<button type="button" class="tools-pg-btn mono${p === cur ? " active" : ""}" data-pg="${p}">${p}</button>`
+          )
+          .join("")}
+        <button type="button" class="tools-pg-btn" data-pg="${cur + 1}" ${cur >= totalPages ? "disabled" : ""}>下一页</button>
+        <button type="button" class="tools-pg-btn" data-pg="${totalPages}" ${cur >= totalPages ? "disabled" : ""}>末页</button>
+        <label class="tools-pg-size mono">每页
+          <select class="tools-pg-select" aria-label="每页显示条数">
+            <option value="25" ${pageSize === 25 ? "selected" : ""}>25</option>
+            <option value="50" ${pageSize === 50 ? "selected" : ""}>50</option>
+            <option value="100" ${pageSize === 100 ? "selected" : ""}>100</option>
+          </select>
+        </label>
+      </div>
+    `;
+
+    box.querySelectorAll(".tools-pg-btn[data-pg]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const nextP = Number(btn.dataset.pg);
+        if (nextP >= 1 && nextP <= totalPages && nextP !== cur) onPage(nextP);
+      });
+    });
+    const sel = box.querySelector(".tools-pg-select");
+    if (sel) {
+      sel.addEventListener("change", () => onSize(Number(sel.value)));
+    }
+  }
+
+  /* ===================== SHARED DATA LOADERS ===================== */
+  async function ensureFundDict() {
+    if (cache.fundIndex && cache.fundMetaMap) return cache.fundIndex;
+    const data = await fetchJson("fund_index.json");
+    cache.fundIndex = data;
+    const map = Object.create(null);
+    const typeCounts = Object.create(null);
+    for (const f of data.items) {
+      map[f[0]] = [f[1], f[2], f[3]];
+      if (f[2]) typeCounts[f[2]] = (typeCounts[f[2]] || 0) + 1;
+    }
+    cache.fundMetaMap = map;
+    // Populate fund type dropdown once
+    const sel = $("fhold-type-select");
+    if (sel && sel.options.length <= 1) {
+      const types = Object.entries(typeCounts).sort((a, b) => b[1] - a[1]);
+      for (const [t, c] of types) {
+        const opt = document.createElement("option");
+        opt.value = t;
+        opt.textContent = `${t} (${c})`;
+        sel.appendChild(opt);
+      }
+    }
+    return data;
   }
 
   /* ===================== TAB SWITCHING ===================== */
@@ -138,13 +244,32 @@
     }
   }
 
-  /* ===================== TAB 1: STOCK -> FUNDS + QOQ ADD/CUT ===================== */
+  /* ===================== TAB 1A: FULL STOCK RANKING (ALL 3,121 + SEARCH + PAGER) ===================== */
   async function ensureFundIndex() {
     if (cache.index) return cache.index;
     const tbody = $("fund-rank-tbody");
     if (tbody) tbody.innerHTML = '<tr><td colspan="7" class="tools-empty">正在加载全市场公募重仓索引...</td></tr>';
     const data = await fetchJson("stock_index.json");
     cache.index = data;
+
+    // Populate industry filter dropdown
+    const indCounts = Object.create(null);
+    for (const r of data.items) {
+      const ind = r[2] || "其他";
+      indCounts[ind] = (indCounts[ind] || 0) + 1;
+    }
+    const sel = $("rank-ind-select");
+    if (sel && sel.options.length <= 1) {
+      Object.entries(indCounts)
+        .sort((a, b) => b[1] - a[1])
+        .forEach(([ind, c]) => {
+          const opt = document.createElement("option");
+          opt.value = ind;
+          opt.textContent = `${ind} (${c})`;
+          sel.appendChild(opt);
+        });
+    }
+
     renderHotChips(data.items.slice(0, 8));
     renderStockRanking();
     return data;
@@ -167,36 +292,49 @@
   function renderStockRanking() {
     const data = cache.index;
     if (!data) return;
-    let items;
-    let title;
     const mode = state.stockRankMode;
-    if (mode === "add") {
-      items = data.items
-        .filter((r) => r[4] > 0 && r[3] - r[4] > 0)
-        .slice()
-        .sort((a, b) => b[3] - b[4] - (a[3] - a[4]) || b[3] - a[3])
-        .slice(0, 50);
-      title = "公募季度加仓王 Top 50（新增重仓基金数最多）";
-    } else if (mode === "cut") {
-      items = data.items
-        .filter((r) => r[4] > 0 && r[3] - r[4] < 0)
-        .slice()
-        .sort((a, b) => a[3] - a[4] - (b[3] - b[4]) || b[4] - a[4])
-        .slice(0, 50);
-      title = "公募季度减仓榜 Top 50（退出重仓基金数最多）";
-    } else {
-      items = data.items.slice(0, 30);
-      title = "全市场公募基金重仓人气 Top 30";
+    const q = (state.rankQuery || "").trim().toLowerCase();
+    const indFilter = state.rankInd || "";
+
+    let items = data.items;
+    if (indFilter) items = items.filter((r) => (r[2] || "其他") === indFilter);
+    if (q) {
+      items = items.filter(
+        (r) => r[0].toLowerCase().includes(q) || r[1].toLowerCase().includes(q) || (r[2] || "").toLowerCase().includes(q)
+      );
     }
 
-    if ($("fund-rank-title")) $("fund-rank-title").textContent = title;
+    if (mode === "add") {
+      items = items
+        .filter((r) => r[4] > 0 && r[3] - r[4] > 0)
+        .slice()
+        .sort((a, b) => b[3] - b[4] - (a[3] - a[4]) || b[3] - a[3]);
+    } else if (mode === "cut") {
+      items = items
+        .filter((r) => r[4] > 0 && r[3] - r[4] < 0)
+        .slice()
+        .sort((a, b) => a[3] - a[4] - (b[3] - b[4]) || b[4] - a[4]);
+    }
+
+    const total = items.length;
+    const totalPages = Math.max(1, Math.ceil(total / state.rankSize));
+    if (state.rankPage > totalPages) state.rankPage = totalPages;
+    const offset = (state.rankPage - 1) * state.rankSize;
+    const slice = items.slice(offset, offset + state.rankSize);
+
     if ($("fund-rank-sub")) {
-      $("fund-rank-sub").textContent = `${data.period || ""}${data.prev ? " 对比 " + data.prev.replace("股票投资明细", "") : ""} · 点击任意行查明细`;
+      $("fund-rank-sub").textContent = `匹配 ${total} 只股票 · 点击任意行查全部重仓基金`;
     }
 
     const tbody = $("fund-rank-tbody");
-    tbody.innerHTML = items
-      .map((r, i) => {
+    if (!slice.length) {
+      tbody.innerHTML = '<tr><td colspan="7" class="tools-empty">当前筛选条件下没有匹配的股票</td></tr>';
+      renderPager("fund-rank-pager", 0, 1, state.rankSize, () => {}, () => {});
+      return;
+    }
+
+    tbody.innerHTML = slice
+      .map((r, idx) => {
         const [code, name, ind, cnt, prevCnt, maxR, cp, chg] = r;
         const diff = prevCnt ? cnt - prevCnt : null;
         const diffHtml =
@@ -208,7 +346,7 @@
             ? `<span class="mono">${cp.toFixed(2)}</span> <span class="${clsNum(chg)} mono" style="margin-left:4px;">${fmtSigned(chg, "%", 2)}</span>`
             : '<span class="flat">—</span>';
         return `<tr data-code="${esc(code)}">
-          <td class="mono muted">${i + 1}</td>
+          <td class="mono muted">${offset + idx + 1}</td>
           <td><strong>${esc(name)}</strong> <span class="mono muted" style="font-size:12px;">${esc(code)}</span></td>
           <td><span class="tools-pill-sm">${esc(ind)}</span></td>
           <td class="num mono"><strong>${cnt}</strong></td>
@@ -218,11 +356,29 @@
         </tr>`;
       })
       .join("");
+
     tbody.querySelectorAll("tr[data-code]").forEach((tr) => {
       tr.addEventListener("click", () => selectStock(tr.dataset.code));
     });
+
+    renderPager(
+      "fund-rank-pager",
+      total,
+      state.rankPage,
+      state.rankSize,
+      (p) => {
+        state.rankPage = p;
+        renderStockRanking();
+      },
+      (sz) => {
+        state.rankSize = sz;
+        state.rankPage = 1;
+        renderStockRanking();
+      }
+    );
   }
 
+  /* ===================== TAB 1B: SINGLE STOCK 100% FULL HOLDING FUNDS ===================== */
   async function selectStock(code) {
     const idxData = await ensureFundIndex();
     const row = idxData.items.find((r) => r[0] === code);
@@ -231,18 +387,23 @@
       return;
     }
     state.selectedCode = code;
+    state.fdQuery = "";
+    state.fdStatus = "all";
+    state.fdPage = 1;
     $("fund-search-input").value = `${row[1]} (${row[0]})`;
     $("fund-suggest-box").hidden = true;
     $("fund-rank-box").hidden = true;
     $("fund-detail-box").hidden = false;
     $("fund-clear-btn").hidden = false;
+    $("fd-filter-fund").value = "";
+    $("fd-status-filter").value = "all";
     updateUrl();
 
     const [sym, name, ind, cnt, prevCnt, maxR, cp, chg] = row;
     $("fd-title").textContent = name;
     $("fd-code").textContent = sym;
     $("fd-ind").textContent = ind || "其他";
-    $("fd-period").textContent = `数据期：${idxData.period || "最新季报"}${idxData.prev ? "（对比 " + idxData.prev.replace("股票投资明细", "") + "）" : ""}`;
+    $("fd-period").textContent = `数据期：${idxData.period || "最新季报"}${idxData.prev ? "（对比 " + idxData.prev.replace("股票投资明细", "") + "）" : ""} · 全量 ${cnt} 只重仓基金`;
 
     const diff = prevCnt ? cnt - prevCnt : null;
     $("fd-kpis").innerHTML = `
@@ -252,39 +413,74 @@
       <div class="tools-kpi"><div class="tools-kpi-k">最新收盘 / 涨跌</div><div class="tools-kpi-v mono ${clsNum(chg)}">${cp != null ? cp.toFixed(2) + " (" + fmtSigned(chg, "%", 2) + ")" : "—"}</div></div>
     `;
 
-    $("fd-tbody").innerHTML = '<tr><td colspan="6" class="tools-empty">正在从 CDN 拉取该股重仓基金明细...</td></tr>';
+    $("fd-tbody").innerHTML = '<tr><td colspan="6" class="tools-empty">正在从 CDN 加载全量重仓基金明细...</td></tr>';
 
     const digit = sym.slice(-1);
-    if (!cache.shards[digit]) {
-      cache.shards[digit] = await fetchJson(`funds_${digit}.json`);
-    }
-    const detail = cache.shards[digit][sym];
-    const funds = (detail && detail.f) || [];
-    state.selectedFunds = funds;
-    $("fd-filter-fund").value = "";
-    renderStockFunds(funds, cnt);
+    // Fetch compact stock shard & fund dictionary in parallel (both cached in memory!)
+    const [shard] = await Promise.all([
+      cache.shards[digit] ? Promise.resolve(cache.shards[digit]) : fetchJson(`funds_${digit}.json`).then((d) => (cache.shards[digit] = d)),
+      ensureFundDict(),
+    ]);
+    const detail = shard[sym];
+    state.selectedFunds = (detail && detail.f) || [];
+    renderStockFunds();
   }
 
-  function renderStockFunds(funds, totalCnt) {
-    const q = ($("fd-filter-fund").value || "").trim().toLowerCase();
-    const list = q
-      ? funds.filter((f) => `${f[0]} ${f[1]} ${f[4]} ${f[5]}`.toLowerCase().includes(q))
-      : funds;
-    const hint = $("fd-table-hint");
-    if (hint) {
-      hint.textContent =
-        totalCnt > funds.length
-          ? `展示前 ${funds.length} 大重仓基金（全市场共 ${totalCnt} 只，当前匹配 ${list.length} 只）`
-          : `共 ${list.length} 只重仓公募基金`;
+  function renderStockFunds() {
+    const rawFunds = state.selectedFunds || [];
+    const fmap = cache.fundMetaMap || {};
+    const q = (state.fdQuery || "").trim().toLowerCase();
+    const st = state.fdStatus || "all";
+
+    const filtered = [];
+    for (let i = 0; i < rawFunds.length; i++) {
+      const f = rawFunds[i];
+      // Support both compact [fc, ratio, prevR] and legacy [fc, fn, ratio, prevR, ftype, mgr]
+      const fc = f[0];
+      const meta = fmap[fc];
+      const fn = meta ? meta[0] : (f.length >= 6 ? f[1] : fc);
+      const ftype = meta ? meta[1] : (f.length >= 6 ? f[4] : "");
+      const mgr = meta ? meta[2] : (f.length >= 6 ? f[5] : "");
+      const ratio = f.length >= 6 ? f[2] : f[1];
+      const prevR = f.length >= 6 ? f[3] : f[2];
+
+      if (st !== "all") {
+        if (st === "new" && prevR != null) continue;
+        if (st !== "new" && prevR == null) continue;
+        if (prevR != null) {
+          const d = Number(ratio) - Number(prevR);
+          if (st === "add" && d < 0.005) continue;
+          if (st === "cut" && d > -0.005) continue;
+          if (st === "flat" && Math.abs(d) >= 0.005) continue;
+        }
+      }
+      if (q && !`${fc} ${fn} ${ftype} ${mgr}`.toLowerCase().includes(q)) continue;
+      filtered.push({ origRank: i + 1, fc, fn, ftype, mgr, ratio, prevR });
     }
+
+    const total = filtered.length;
+    const totalPages = Math.max(1, Math.ceil(total / state.fdSize));
+    if (state.fdPage > totalPages) state.fdPage = totalPages;
+    const offset = (state.fdPage - 1) * state.fdSize;
+    const slice = filtered.slice(offset, offset + state.fdSize);
+
+    if ($("fd-table-hint")) {
+      $("fd-table-hint").textContent =
+        total === rawFunds.length
+          ? `全量共 ${rawFunds.length} 只重仓基金（无截断）`
+          : `筛选命中 ${total} 只 / 全量共 ${rawFunds.length} 只`;
+    }
+
     const tbody = $("fd-tbody");
-    if (!list.length) {
-      tbody.innerHTML = '<tr><td colspan="6" class="tools-empty">没有匹配的基金记录</td></tr>';
+    if (!slice.length) {
+      tbody.innerHTML = '<tr><td colspan="6" class="tools-empty">全量持仓中没有匹配的基金记录</td></tr>';
+      renderPager("fd-pager", 0, 1, state.fdSize, () => {}, () => {});
       return;
     }
-    tbody.innerHTML = list
-      .map((f, i) => {
-        const [fc, fn, ratio, prevR, ftype, mgr] = f;
+
+    tbody.innerHTML = slice
+      .map((item) => {
+        const { origRank, fc, fn, ftype, mgr, ratio, prevR } = item;
         let chgHtml = '<span class="tools-badge-new">新进</span>';
         if (prevR != null) {
           const d = Number(ratio) - Number(prevR);
@@ -298,7 +494,7 @@
           ? `<button type="button" class="tools-inline-link" style="font-size:13px;font-weight:500;" data-jump-mgr="${esc(mgr)}">${esc(mgr)}</button>`
           : '<span class="muted">—</span>';
         return `<tr>
-          <td class="mono muted">${i + 1}</td>
+          <td class="mono muted">${origRank}</td>
           <td><button type="button" class="tools-inline-link" data-jump-fcode="${esc(fc)}">${esc(fn || fc)}</button> <span class="mono muted" style="font-size:12px;">${esc(fc)}</span></td>
           <td><span class="tools-pill-sm">${esc(ftype || "—")}</span></td>
           <td>${mgrHtml}</td>
@@ -318,11 +514,28 @@
       btn.addEventListener("click", async () => {
         state.selectedFundCode = "";
         state.fholdQuery = btn.dataset.jumpMgr;
+        state.fholdPage = 1;
         $("fhold-search-input").value = btn.dataset.jumpMgr;
         await switchTab("fhold");
         renderFundHoldList();
       });
     });
+
+    renderPager(
+      "fd-pager",
+      total,
+      state.fdPage,
+      state.fdSize,
+      (p) => {
+        state.fdPage = p;
+        renderStockFunds();
+      },
+      (sz) => {
+        state.fdSize = sz;
+        state.fdPage = 1;
+        renderStockFunds();
+      }
+    );
   }
 
   function clearSelectedStock() {
@@ -335,12 +548,12 @@
     updateUrl();
   }
 
-  /* ===================== TAB 2: FUND / MANAGER -> TOP 10 STOCKS ===================== */
+  /* ===================== TAB 2: FUND / MANAGER -> TOP 10 STOCKS (FULL PAGINATION) ===================== */
   async function ensureFundHoldIndex() {
     if (!cache.fundIndex) {
-      $("fhold-list-tbody").innerHTML = '<tr><td colspan="5" class="tools-empty">正在加载全市场 13,000+ 只公募基金与基金经理索引...</td></tr>';
-      cache.fundIndex = await fetchJson("fund_index.json");
+      $("fhold-list-tbody").innerHTML = '<tr><td colspan="6" class="tools-empty">正在加载全市场 13,000+ 只公募基金与基金经理索引...</td></tr>';
     }
+    await ensureFundDict();
     if (!state.selectedFundCode) {
       renderFundHoldList();
     }
@@ -352,34 +565,48 @@
     if (!data) return;
     $("fhold-detail-box").hidden = true;
     $("fhold-list-box").hidden = false;
-    $("fhold-clear-btn").hidden = !state.fholdQuery;
+    $("fhold-clear-btn").hidden = !state.fholdQuery && !state.fholdType;
 
     const q = (state.fholdQuery || "").trim().toLowerCase();
-    const matched = q
-      ? data.items.filter(
-          (f) =>
-            f[0].toLowerCase().includes(q) ||
-            f[1].toLowerCase().includes(q) ||
-            (f[3] && f[3].toLowerCase().includes(q)) ||
-            (f[5] && f[5].toLowerCase().includes(q))
+    const tFilter = state.fholdType || "";
+    const matched = data.items.filter((f) => {
+      if (tFilter && f[2] !== tFilter) return false;
+      if (
+        q &&
+        !(
+          f[0].toLowerCase().includes(q) ||
+          f[1].toLowerCase().includes(q) ||
+          (f[3] && f[3].toLowerCase().includes(q)) ||
+          (f[5] && f[5].toLowerCase().includes(q))
         )
-      : data.items;
+      ) {
+        return false;
+      }
+      return true;
+    });
+
+    const total = matched.length;
+    const totalPages = Math.max(1, Math.ceil(total / state.fholdSize));
+    if (state.fholdPage > totalPages) state.fholdPage = totalPages;
+    const offset = (state.fholdPage - 1) * state.fholdSize;
+    const slice = matched.slice(offset, offset + state.fholdSize);
 
     $("fhold-list-title").textContent = q
-      ? `匹配「${state.fholdQuery}」的公募基金（共 ${matched.length} 只）`
-      : `全市场公募基金与基金经理持仓检索（共 ${data.items.length} 只活跃基金）`;
-    $("fhold-list-hint").textContent = `${data.period || ""} · 展示前 ${Math.min(matched.length, 40)} 只，点击任意基金看前十大重仓股`;
+      ? `匹配「${state.fholdQuery}」的公募基金（共 ${total} 只）`
+      : `全市场公募基金与基金经理持仓检索（共 ${total} 只）`;
+    $("fhold-list-hint").textContent = `${data.period || ""} · 点击任意基金查看最新前十大重仓股`;
 
     const tbody = $("fhold-list-tbody");
-    if (!matched.length) {
-      tbody.innerHTML = '<tr><td colspan="5" class="tools-empty">未找到匹配的基金或基金经理</td></tr>';
+    if (!slice.length) {
+      tbody.innerHTML = '<tr><td colspan="6" class="tools-empty">未找到匹配的基金或基金经理</td></tr>';
+      renderPager("fhold-pager", 0, 1, state.fholdSize, () => {}, () => {});
       return;
     }
-    tbody.innerHTML = matched
-      .slice(0, 40)
-      .map((f) => {
-        const [fc, fn, ftype, mgr, cnt, top1, sum10] = f;
+    tbody.innerHTML = slice
+      .map((f, idx) => {
+        const [fc, fn, ftype, mgr, , top1, sum10] = f;
         return `<tr data-fcode="${esc(fc)}">
+          <td class="mono muted">${offset + idx + 1}</td>
           <td><strong>${esc(fn)}</strong> <span class="mono muted" style="font-size:12px;">${esc(fc)}</span></td>
           <td><span class="tools-pill-sm">${esc(ftype || "—")}</span></td>
           <td>${esc(mgr || "—")}</td>
@@ -391,6 +618,22 @@
     tbody.querySelectorAll("tr[data-fcode]").forEach((tr) => {
       tr.addEventListener("click", () => selectFund(tr.dataset.fcode));
     });
+
+    renderPager(
+      "fhold-pager",
+      total,
+      state.fholdPage,
+      state.fholdSize,
+      (p) => {
+        state.fholdPage = p;
+        renderFundHoldList();
+      },
+      (sz) => {
+        state.fholdSize = sz;
+        state.fholdPage = 1;
+        renderFundHoldList();
+      }
+    );
   }
 
   async function selectFund(fcode) {
@@ -455,7 +698,7 @@
     });
   }
 
-  /* ===================== TAB 3: YOUZI RADAR + INST RESONANCE ===================== */
+  /* ===================== TAB 3: YOUZI RADAR + INST RESONANCE (FULL PAGINATION) ===================== */
   async function ensureYouzi() {
     if (!cache.youzi) {
       $("yz-tbody").innerHTML = '<tr><td colspan="7" class="tools-empty">正在加载近 30 日游资龙虎榜数据...</td></tr>';
@@ -476,9 +719,15 @@
       .filter((y) => y[hKey] > 0)
       .sort((a, b) => b[hKey] - a[hKey] || Math.abs(b[vKey]) - Math.abs(a[vKey]));
 
+    const toggleBtn = $("yz-toggle-all");
+    if (toggleBtn) {
+      toggleBtn.hidden = activeYz.length <= 15;
+      toggleBtn.textContent = state.yzShowAllCards ? "收起游资卡片" : `展开全部 ${activeYz.length} 家游资`;
+    }
+
     const cardsBox = $("yz-cards");
-    cardsBox.innerHTML = activeYz
-      .slice(0, 18)
+    const visibleCards = state.yzShowAllCards ? activeYz : activeYz.slice(0, 15);
+    cardsBox.innerHTML = visibleCards
       .map((y) => {
         const isSel = state.yzSelected === y.n;
         const indTxt = (y.ind || []).slice(0, 2).join(" / ");
@@ -496,6 +745,7 @@
     cardsBox.querySelectorAll(".tools-yz-card").forEach((btn) => {
       btn.addEventListener("click", () => {
         state.yzSelected = state.yzSelected === btn.dataset.yz ? "" : btn.dataset.yz;
+        state.yzPage = 1;
         renderYouzi();
         updateUrl();
       });
@@ -510,25 +760,31 @@
       const instNet = r[9];
       if (sig === "resonance" && !(instNet != null && yzNet > 0 && Number(instNet) > 0)) return false;
       if (sig === "divergence" && !(instNet != null && yzNet * Number(instNet) < 0)) return false;
-      if (q && !`${r[1]} ${r[2]} ${r[3]} ${r[4]} ${r[5]}`.toLowerCase().includes(q)) return false;
+      if (q && !`${r[1]} ${r[2]} ${r[3]} ${r[4]} ${r[5]} ${r[8]}`.toLowerCase().includes(q)) return false;
       return true;
     });
+
+    const total = recs.length;
+    const totalPages = Math.max(1, Math.ceil(total / state.yzSize));
+    if (state.yzPage > totalPages) state.yzPage = totalPages;
+    const offset = (state.yzPage - 1) * state.yzSize;
+    const slice = recs.slice(offset, offset + state.yzSize);
 
     $("yz-reset-btn").hidden = !state.yzSelected && !q && sig === "all";
     const sigTxt = sig === "resonance" ? " · 🔥机构+游资共振净买" : sig === "divergence" ? " · ⚡机构vs游资分歧" : "";
     $("yz-records-title").textContent = state.yzSelected
       ? `「${state.yzSelected}」近 ${days} 交易日龙虎榜明细${sigTxt}`
       : `顶级游资近 ${days} 交易日上榜明细${sigTxt}`;
-    $("yz-records-count").textContent = `匹配 ${recs.length} 条（展示前 ${Math.min(recs.length, 100)} 条）`;
+    $("yz-records-count").textContent = `全量匹配 ${total} 条（无截断）`;
 
     const tbody = $("yz-tbody");
-    if (!recs.length) {
+    if (!slice.length) {
       tbody.innerHTML = '<tr><td colspan="7" class="tools-empty">当前筛选条件下暂无上榜记录</td></tr>';
+      renderPager("yz-pager", 0, 1, state.yzSize, () => {}, () => {});
       return;
     }
 
-    tbody.innerHTML = recs
-      .slice(0, 100)
+    tbody.innerHTML = slice
       .map((r) => {
         const [td, sym, sname, ind, yzName, seat, yzNet, stNet, reason, instNet] = r;
         const shortSeat = (seat || "").replace(/证券股份有限公司|有限责任公司/g, "");
@@ -560,6 +816,7 @@
     tbody.querySelectorAll("[data-pick-yz]").forEach((btn) => {
       btn.addEventListener("click", () => {
         state.yzSelected = btn.dataset.pickYz;
+        state.yzPage = 1;
         renderYouzi();
         updateUrl();
       });
@@ -570,9 +827,25 @@
         await selectStock(btn.dataset.jumpFund);
       });
     });
+
+    renderPager(
+      "yz-pager",
+      total,
+      state.yzPage,
+      state.yzSize,
+      (p) => {
+        state.yzPage = p;
+        renderYouzi();
+      },
+      (sz) => {
+        state.yzSize = sz;
+        state.yzPage = 1;
+        renderYouzi();
+      }
+    );
   }
 
-  /* ===================== TAB 4: THERMOMETER ===================== */
+  /* ===================== TAB 4: THERMOMETER (TOP 100 + SEARCH + PAGER) ===================== */
   async function ensureThermo() {
     if (!cache.thermo) {
       cache.thermo = await fetchJson("thermometer.json");
@@ -634,17 +907,41 @@
   function renderThermoList() {
     const data = cache.thermo;
     if (!data) return;
-    const rows = data[state.thList] || [];
+    const rawRows = data[state.thList] || [];
+    const q = (state.thQuery || "").trim().toLowerCase();
+    const matched = [];
+    for (let i = 0; i < rawRows.length; i++) {
+      const r = rawRows[i];
+      if (q && !`${r[0]} ${r[1]} ${r[2]}`.toLowerCase().includes(q)) continue;
+      matched.push({ rank: i + 1, row: r });
+    }
+
+    const total = matched.length;
+    const totalPages = Math.max(1, Math.ceil(total / state.thSize));
+    if (state.thPage > totalPages) state.thPage = totalPages;
+    const offset = (state.thPage - 1) * state.thSize;
+    const slice = matched.slice(offset, offset + state.thSize);
+
+    if ($("th-list-hint")) {
+      $("th-list-hint").textContent = `匹配 ${total} 只 / Top ${rawRows.length}`;
+    }
+
     const tbody = $("th-list-tbody");
-    tbody.innerHTML = rows
-      .map((r, i) => {
+    if (!slice.length) {
+      tbody.innerHTML = '<tr><td colspan="8" class="tools-empty">没有匹配的个股</td></tr>';
+      renderPager("th-pager", 0, 1, state.thSize, () => {}, () => {});
+      return;
+    }
+
+    tbody.innerHTML = slice
+      .map(({ rank, row: r }) => {
         const [sym, nm, ind, cp, chg, amtYi, trn, amp, fcnt] = r;
         const fundBtn =
           fcnt > 0
             ? `<button type="button" class="tools-mini-btn" data-jump-fund="${esc(sym)}">${fcnt} 只 →</button>`
             : '<span class="muted mono">0</span>';
         return `<tr>
-          <td class="mono muted">${i + 1}</td>
+          <td class="mono muted">${rank}</td>
           <td><strong>${esc(nm)}</strong> <span class="mono muted" style="font-size:12px;">${esc(sym)}</span> <span class="tools-pill-sm">${esc(ind)}</span></td>
           <td class="num mono">${Number(cp).toFixed(2)}</td>
           <td class="num mono ${clsNum(chg)}"><strong>${fmtSigned(chg, "%", 2)}</strong></td>
@@ -661,6 +958,22 @@
         await selectStock(btn.dataset.jumpFund);
       });
     });
+
+    renderPager(
+      "th-pager",
+      total,
+      state.thPage,
+      state.thSize,
+      (p) => {
+        state.thPage = p;
+        renderThermoList();
+      },
+      (sz) => {
+        state.thSize = sz;
+        state.thPage = 1;
+        renderThermoList();
+      }
+    );
   }
 
   /* ===================== WIRE EVENTS & BOOT ===================== */
@@ -669,13 +982,24 @@
       b.addEventListener("click", () => switchTab(b.dataset.tab));
     });
 
-    // Tab 1 stock ranking sub-tabs (Top 30 / QoQ Add 50 / QoQ Cut 50)
+    // Tab 1A full ranking controls
     document.querySelectorAll("[data-stock-rank]").forEach((btn) => {
       btn.addEventListener("click", () => {
         state.stockRankMode = btn.dataset.stockRank;
+        state.rankPage = 1;
         document.querySelectorAll("[data-stock-rank]").forEach((b) => b.classList.toggle("active", b === btn));
         renderStockRanking();
       });
+    });
+    $("rank-filter-input").addEventListener("input", (e) => {
+      state.rankQuery = e.target.value;
+      state.rankPage = 1;
+      renderStockRanking();
+    });
+    $("rank-ind-select").addEventListener("change", (e) => {
+      state.rankInd = e.target.value;
+      state.rankPage = 1;
+      renderStockRanking();
     });
 
     // Tab 1 stock autocomplete
@@ -690,7 +1014,7 @@
       const idxData = await ensureFundIndex();
       const hits = idxData.items
         .filter((r) => r[0].toLowerCase().includes(q) || r[1].toLowerCase().includes(q) || r[2].toLowerCase().includes(q))
-        .slice(0, 12);
+        .slice(0, 15);
       if (!hits.length) {
         sBox.innerHTML = '<div class="tools-sug-empty">未找到匹配的公募重仓股</div>';
       } else {
@@ -719,17 +1043,24 @@
       if (!e.target.closest(".tools-input-wrap")) sBox.hidden = true;
     });
 
+    // Tab 1B detail full-data search + status filter
     $("fund-clear-btn").addEventListener("click", clearSelectedStock);
-    $("fd-filter-fund").addEventListener("input", () => {
-      const idxData = cache.index;
-      const row = idxData && idxData.items.find((r) => r[0] === state.selectedCode);
-      renderStockFunds(state.selectedFunds, row ? row[3] : state.selectedFunds.length);
+    $("fd-filter-fund").addEventListener("input", (e) => {
+      state.fdQuery = e.target.value;
+      state.fdPage = 1;
+      renderStockFunds();
+    });
+    $("fd-status-filter").addEventListener("change", (e) => {
+      state.fdStatus = e.target.value;
+      state.fdPage = 1;
+      renderStockFunds();
     });
     $("fd-jump-youzi").addEventListener("click", async () => {
       const code = state.selectedCode;
       state.yzSelected = "";
       state.yzSignal = "all";
       state.yzQuery = code;
+      state.yzPage = 1;
       $("yz-search-input").value = code;
       document.querySelectorAll("[data-yz-signal]").forEach((b) => b.classList.toggle("active", b.dataset.yzSignal === "all"));
       await switchTab("youzi");
@@ -740,17 +1071,28 @@
       }
     });
 
-    // Tab 2 fund/manager search
+    // Tab 2 fund/manager search + type filter
     $("fhold-search-input").addEventListener("input", async (e) => {
       state.selectedFundCode = "";
       state.fholdQuery = e.target.value;
+      state.fholdPage = 1;
+      await ensureFundHoldIndex();
+      renderFundHoldList();
+    });
+    $("fhold-type-select").addEventListener("change", async (e) => {
+      state.selectedFundCode = "";
+      state.fholdType = e.target.value;
+      state.fholdPage = 1;
       await ensureFundHoldIndex();
       renderFundHoldList();
     });
     $("fhold-clear-btn").addEventListener("click", () => {
       state.selectedFundCode = "";
       state.fholdQuery = "";
+      state.fholdType = "";
+      state.fholdPage = 1;
       $("fhold-search-input").value = "";
+      $("fhold-type-select").value = "";
       renderFundHoldList();
       updateUrl();
     });
@@ -758,6 +1100,7 @@
       btn.addEventListener("click", async () => {
         state.selectedFundCode = "";
         state.fholdQuery = btn.dataset.fq;
+        state.fholdPage = 1;
         $("fhold-search-input").value = btn.dataset.fq;
         await ensureFundHoldIndex();
         renderFundHoldList();
@@ -770,10 +1113,11 @@
       }
     });
 
-    // Tab 3 Youzi filters + Institution signal pills
+    // Tab 3 Youzi filters + expand all
     document.querySelectorAll("[data-yz-days]").forEach((btn) => {
       btn.addEventListener("click", () => {
         state.yzDays = Number(btn.dataset.yzDays);
+        state.yzPage = 1;
         document.querySelectorAll("[data-yz-days]").forEach((b) => b.classList.toggle("active", b === btn));
         renderYouzi();
       });
@@ -781,31 +1125,44 @@
     document.querySelectorAll("[data-yz-signal]").forEach((btn) => {
       btn.addEventListener("click", () => {
         state.yzSignal = btn.dataset.yzSignal;
+        state.yzPage = 1;
         document.querySelectorAll("[data-yz-signal]").forEach((b) => b.classList.toggle("active", b === btn));
         renderYouzi();
       });
     });
     $("yz-search-input").addEventListener("input", (e) => {
       state.yzQuery = e.target.value;
+      state.yzPage = 1;
       renderYouzi();
     });
     $("yz-reset-btn").addEventListener("click", () => {
       state.yzSelected = "";
       state.yzQuery = "";
       state.yzSignal = "all";
+      state.yzPage = 1;
       $("yz-search-input").value = "";
       document.querySelectorAll("[data-yz-signal]").forEach((b) => b.classList.toggle("active", b.dataset.yzSignal === "all"));
       renderYouzi();
       updateUrl();
     });
+    $("yz-toggle-all").addEventListener("click", () => {
+      state.yzShowAllCards = !state.yzShowAllCards;
+      renderYouzi();
+    });
 
-    // Tab 4 Thermometer list tabs
+    // Tab 4 Thermometer list tabs + search
     document.querySelectorAll("[data-th-list]").forEach((btn) => {
       btn.addEventListener("click", () => {
         state.thList = btn.dataset.thList;
+        state.thPage = 1;
         document.querySelectorAll("[data-th-list]").forEach((b) => b.classList.toggle("active", b === btn));
         renderThermoList();
       });
+    });
+    $("th-filter-input").addEventListener("input", (e) => {
+      state.thQuery = e.target.value;
+      state.thPage = 1;
+      renderThermoList();
     });
   }
 
