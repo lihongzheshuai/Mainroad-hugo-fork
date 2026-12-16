@@ -896,6 +896,76 @@ ins.adsbygoogle[data-ad-status="unfilled"] {
   color: var(--brand); border-color: var(--brand-border); background: var(--brand-surface);
 }
 
+/* v4: 7-Quarter Chip Trend Bar Chart, Streak Pill & Fund Overlap Checker */
+.tools-streak-pill {
+  display: inline-block; margin-left: 5px; padding: 1px 6px; border-radius: 5px;
+  font-size: 11px; font-weight: 700; color: #b91c1c;
+  background: rgba(239, 68, 68, 0.11); border: 1px solid rgba(239, 68, 68, 0.25);
+  vertical-align: middle; white-space: nowrap;
+}
+.tools-trend-card {
+  margin: 14px 0 6px; padding: 12px 14px; border-radius: 10px;
+  background: var(--bg-subtle); border: 1px solid var(--border-hairline);
+}
+.tools-trend-head {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 6px; margin-bottom: 10px;
+}
+.tools-trend-bars {
+  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px;
+  align-items: end;
+}
+.tools-tbar-col { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.tools-tbar-val { font-size: 11.5px; font-weight: 700; color: var(--ink-primary); }
+.tools-tbar-track {
+  width: 100%; max-width: 44px; height: 64px; border-radius: 6px;
+  background: var(--bg-canvas); border: 1px solid var(--border-hairline);
+  display: flex; align-items: flex-end; overflow: hidden; padding: 2px;
+}
+.tools-tbar-fill {
+  width: 100%; border-radius: 4px; background: var(--brand); opacity: 0.72;
+  transition: height 220ms ease;
+}
+.tools-tbar-fill.is-up { background: var(--up); opacity: 0.8; }
+.tools-tbar-fill.is-dn { background: var(--down); opacity: 0.75; }
+.tools-tbar-fill.is-cur { background: var(--brand); opacity: 1; }
+.tools-tbar-lbl { font-size: 11px; color: var(--ink-muted); }
+
+.ov-selected-list {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  margin-top: 12px; min-height: 44px;
+}
+.ov-placeholder {
+  width: 100%; padding: 14px 16px; border-radius: 10px; font-size: 13px;
+  color: var(--ink-muted); background: var(--bg-subtle);
+  border: 1px dashed var(--border-strong); text-align: center;
+}
+.ov-pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px;
+  border-radius: 9px; background: var(--bg-subtle); border: 1px solid var(--border-strong);
+  font-size: 12.5px; color: var(--ink-primary);
+}
+.ov-idx {
+  padding: 1px 6px; border-radius: 5px; font-size: 11px; font-weight: 700;
+  background: var(--brand); color: #fff;
+}
+.ov-rm {
+  background: none; border: none; color: var(--ink-muted); font-size: 16px;
+  line-height: 1; cursor: pointer; padding: 0 2px;
+}
+.ov-rm:hover { color: var(--up); }
+.ov-need-more { font-size: 12.5px; color: var(--brand); font-weight: 600; }
+.ov-cell {
+  display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 12px; font-weight: 700;
+}
+.ov-cell.ov-hi { background: rgba(239, 68, 68, 0.14); color: #b91c1c; }
+.ov-cell.ov-mid { background: rgba(245, 158, 11, 0.16); color: #b45309; }
+.ov-cell.ov-lo { background: rgba(16, 185, 129, 0.13); color: #047857; }
+.ov-crash-badge {
+  display: inline-block; padding: 2px 7px; border-radius: 5px; font-size: 11.5px; font-weight: 700;
+  background: rgba(239, 68, 68, 0.12); color: #b91c1c;
+}
+
 @media (max-width: 720px) {
   .tools-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tools-hero, .tools-card { padding: 14px; }
