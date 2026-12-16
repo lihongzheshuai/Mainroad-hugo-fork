@@ -4,7 +4,7 @@ languageCode = "zh-cn"
 defaultContentLanguage = "zh-cn"
 hasCJKLanguage = true
 theme = "mainroad"
-enableRobotsTXT = true
+enableRobotsTXT = false
 summaryLength = 110
 
 [services.googleAnalytics]
