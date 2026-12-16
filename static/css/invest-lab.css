@@ -301,25 +301,19 @@ img { max-width: 100%; height: auto; }
 .metric-chip.alert { background: var(--alert-bg); color: var(--alert); border-color: var(--alert-border); }
 .metric-chip.brand { background: var(--brand-surface); color: var(--brand); border-color: var(--brand-border); }
 
-/* AdSense Containers — NEVER force tall empty voids in production */
+/* AdSense Containers — Clean native integration (zero loud wrapper chrome + auto-collapse unfilled) */
 .ad-slot {
-  background: var(--ad-bg);
-  border: 1px solid var(--ad-border);
-  border-radius: 11px;
-  padding: 10px 12px;
-  margin: 4px 0;
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 8px 0;
   overflow: hidden;
 }
-.ad-slot-article { margin: 18px 0; }
-.ad-header {
-  display: flex; align-items: center; justify-content: space-between;
-  font-size: 10px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
-  color: var(--ink-muted); margin-bottom: 6px;
+.ad-slot:has(ins.adsbygoogle[data-ad-status="unfilled"]),
+ins.adsbygoogle[data-ad-status="unfilled"] {
+  display: none !important;
 }
-.ad-badge {
-  padding: 1px 5px; border-radius: 4px; background: var(--bg-surface);
-  border: 1px solid var(--border-hairline); color: var(--ink-muted);
-}
+.ad-slot-article { margin: 22px 0; }
 
 /* Pagination */
 .pagination {

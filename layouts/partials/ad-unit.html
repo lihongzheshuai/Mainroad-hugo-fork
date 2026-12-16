@@ -3,11 +3,7 @@
 {{- $format := .format | default "fluid" -}}
 {{- $layout := .layout | default "in-article" -}}
 {{- $cls := .class | default "" -}}
-<div class="ad-slot {{ $cls }}" aria-label="赞助推荐">
-  <div class="ad-header">
-    <span>赞助推荐</span>
-    <span class="ad-badge">AD</span>
-  </div>
+<div class="ad-slot {{ $cls }}" aria-label="广告推荐">
   <ins class="adsbygoogle"
        style="display:block; text-align:center;"
        {{- if $layout }} data-ad-layout="{{ $layout }}"{{- end }}

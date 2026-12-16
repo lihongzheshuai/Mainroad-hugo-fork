@@ -132,14 +132,13 @@
       window.addEventListener('scroll', onScroll, { passive: true });
     }
 
-    // 3. Auto-insert Mid-Article AdSense Slot #4 cleanly BEFORE the 2nd H2 on long reports
+    // 3. Auto-insert Mid-Article AdSense Slot cleanly BEFORE the 2nd H2 on long reports (borderless native integration)
     if (h2s.length >= 2 && (prose.textContent || '').length >= 900) {
       var targetH2 = h2s[1];
       var adWrap = document.createElement('div');
       adWrap.className = 'ad-slot ad-slot-article';
-      adWrap.setAttribute('aria-label', '赞助推荐');
+      adWrap.setAttribute('aria-label', '广告推荐');
       adWrap.innerHTML =
-        '<div class="ad-header"><span>赞助推荐</span><span class="ad-badge">AD</span></div>' +
         '<ins class="adsbygoogle" style="display:block;text-align:center;" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="' + AD_CLIENT + '" data-ad-slot="' + AD_SLOT + '"></ins>';
       targetH2.parentNode.insertBefore(adWrap, targetH2);
       try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) {}
