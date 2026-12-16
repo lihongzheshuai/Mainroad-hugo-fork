@@ -886,6 +886,15 @@ ins.adsbygoogle[data-ad-status="unfilled"] {
   background: var(--bg-canvas); color: var(--ink-primary);
   font-size: 12px; padding: 3px 6px; cursor: pointer;
 }
+.tools-em-link {
+  display: inline-block; margin-left: 5px; padding: 1px 5px; border-radius: 4px;
+  font-size: 11px; font-weight: 600; text-decoration: none; vertical-align: middle;
+  color: var(--ink-muted); background: var(--bg-subtle); border: 1px solid var(--border-hairline);
+  transition: all 120ms ease; white-space: nowrap;
+}
+.tools-em-link:hover {
+  color: var(--brand); border-color: var(--brand-border); background: var(--brand-surface);
+}
 
 @media (max-width: 720px) {
   .tools-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

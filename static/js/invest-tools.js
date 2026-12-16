@@ -79,6 +79,26 @@
     return (n > 0 ? "+" : "") + n.toFixed(0) + "万";
   }
 
+  function emStockUrl(code) {
+    const c = String(code || "").trim();
+    if (/^68[89]/.test(c)) return `https://quote.eastmoney.com/kcb/${c}.html`;
+    if (/^6/.test(c)) return `https://quote.eastmoney.com/sh${c}.html`;
+    if (/^[03]/.test(c)) return `https://quote.eastmoney.com/sz${c}.html`;
+    return `https://quote.eastmoney.com/bj/${c}.html`;
+  }
+
+  function emFundUrl(code) {
+    return `https://fund.eastmoney.com/${String(code || "").trim()}.html`;
+  }
+
+  function emStockBadge(code) {
+    return `<a class="tools-em-link" href="${emStockUrl(code)}" target="_blank" rel="noopener noreferrer" title="在东方财富网查看 ${esc(code)} 行情">东财 ↗</a>`;
+  }
+
+  function emFundBadge(code) {
+    return `<a class="tools-em-link" href="${emFundUrl(code)}" target="_blank" rel="noopener noreferrer" title="在东方财富网查看基金 ${esc(code)} 详情">东财 ↗</a>`;
+  }
+
   async function fetchJson(file) {
     const res = await fetch(`${BASE}/${file}`);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -347,7 +367,7 @@
             : '<span class="flat">—</span>';
         return `<tr data-code="${esc(code)}">
           <td class="mono muted">${offset + idx + 1}</td>
-          <td><strong>${esc(name)}</strong> <span class="mono muted" style="font-size:12px;">${esc(code)}</span></td>
+          <td><strong>${esc(name)}</strong> <span class="mono muted" style="font-size:12px;">${esc(code)}</span>${emStockBadge(code)}</td>
           <td><span class="tools-pill-sm">${esc(ind)}</span></td>
           <td class="num mono"><strong>${cnt}</strong></td>
           <td class="num">${diffHtml}</td>
@@ -358,7 +378,10 @@
       .join("");
 
     tbody.querySelectorAll("tr[data-code]").forEach((tr) => {
-      tr.addEventListener("click", () => selectStock(tr.dataset.code));
+      tr.addEventListener("click", (e) => {
+        if (e.target.closest("a")) return;
+        selectStock(tr.dataset.code);
+      });
     });
 
     renderPager(
@@ -403,6 +426,7 @@
     $("fd-title").textContent = name;
     $("fd-code").textContent = sym;
     $("fd-ind").textContent = ind || "其他";
+    if ($("fd-em-link")) $("fd-em-link").href = emStockUrl(sym);
     $("fd-period").textContent = `数据期：${idxData.period || "最新季报"}${idxData.prev ? "（对比 " + idxData.prev.replace("股票投资明细", "") + "）" : ""} · 全量 ${cnt} 只重仓基金`;
 
     const diff = prevCnt ? cnt - prevCnt : null;
@@ -495,7 +519,7 @@
           : '<span class="muted">—</span>';
         return `<tr>
           <td class="mono muted">${origRank}</td>
-          <td><button type="button" class="tools-inline-link" data-jump-fcode="${esc(fc)}">${esc(fn || fc)}</button> <span class="mono muted" style="font-size:12px;">${esc(fc)}</span></td>
+          <td><button type="button" class="tools-inline-link" data-jump-fcode="${esc(fc)}">${esc(fn || fc)}</button> <span class="mono muted" style="font-size:12px;">${esc(fc)}</span>${emFundBadge(fc)}</td>
           <td><span class="tools-pill-sm">${esc(ftype || "—")}</span></td>
           <td>${mgrHtml}</td>
           <td class="num mono"><strong>${Number(ratio || 0).toFixed(2)}%</strong></td>
@@ -607,7 +631,7 @@
         const [fc, fn, ftype, mgr, , top1, sum10] = f;
         return `<tr data-fcode="${esc(fc)}">
           <td class="mono muted">${offset + idx + 1}</td>
-          <td><strong>${esc(fn)}</strong> <span class="mono muted" style="font-size:12px;">${esc(fc)}</span></td>
+          <td><strong>${esc(fn)}</strong> <span class="mono muted" style="font-size:12px;">${esc(fc)}</span>${emFundBadge(fc)}</td>
           <td><span class="tools-pill-sm">${esc(ftype || "—")}</span></td>
           <td>${esc(mgr || "—")}</td>
           <td><span class="tools-pill-sm">${esc(top1 || "—")}</span></td>
@@ -616,7 +640,10 @@
       })
       .join("");
     tbody.querySelectorAll("tr[data-fcode]").forEach((tr) => {
-      tr.addEventListener("click", () => selectFund(tr.dataset.fcode));
+      tr.addEventListener("click", (e) => {
+        if (e.target.closest("a")) return;
+        selectFund(tr.dataset.fcode);
+      });
     });
 
     renderPager(
@@ -654,6 +681,7 @@
     $("fh-title").textContent = fn;
     $("fh-code").textContent = fc;
     $("fh-type").textContent = ftype || "公募基金";
+    if ($("fh-em-link")) $("fh-em-link").href = emFundUrl(fc);
     $("fh-meta").textContent = `基金经理：${mgr || "未披露"} · ${data.period || "最新季报"} · 前十重仓合计占比 ${Number(sum10 || 0).toFixed(1)}%`;
     $("fh-hold-hint").textContent = `共披露 ${cnt} 只重仓股（展示前 10 大）`;
     $("fh-tbody").innerHTML = '<tr><td colspan="6" class="tools-empty">正在从 CDN 拉取前十大重仓股...</td></tr>';
@@ -681,7 +709,7 @@
         }
         return `<tr>
           <td class="mono muted">${i + 1}</td>
-          <td><strong>${esc(sname)}</strong> <span class="mono muted" style="font-size:12px;">${esc(sym)}</span></td>
+          <td><strong>${esc(sname)}</strong> <span class="mono muted" style="font-size:12px;">${esc(sym)}</span>${emStockBadge(sym)}</td>
           <td><span class="tools-pill-sm">${esc(ind || "其他")}</span></td>
           <td class="num mono"><strong>${Number(ratio || 0).toFixed(2)}%</strong></td>
           <td class="num">${chgHtml}</td>
@@ -798,7 +826,7 @@
         return `<tr>
           <td class="mono muted" style="white-space:nowrap;">${esc(td.slice(5))}</td>
           <td>
-            <strong>${esc(sname)}</strong> <span class="mono muted" style="font-size:12px;">${esc(sym)}</span>
+            <strong>${esc(sname)}</strong> <span class="mono muted" style="font-size:12px;">${esc(sym)}</span>${emStockBadge(sym)}
             <div style="font-size:11.5px;color:var(--ink-muted);margin-top:2px;">${esc(ind)} · ${esc(reason)}</div>
           </td>
           <td>
@@ -942,7 +970,7 @@
             : '<span class="muted mono">0</span>';
         return `<tr>
           <td class="mono muted">${rank}</td>
-          <td><strong>${esc(nm)}</strong> <span class="mono muted" style="font-size:12px;">${esc(sym)}</span> <span class="tools-pill-sm">${esc(ind)}</span></td>
+          <td><strong>${esc(nm)}</strong> <span class="mono muted" style="font-size:12px;">${esc(sym)}</span>${emStockBadge(sym)} <span class="tools-pill-sm">${esc(ind)}</span></td>
           <td class="num mono">${Number(cp).toFixed(2)}</td>
           <td class="num mono ${clsNum(chg)}"><strong>${fmtSigned(chg, "%", 2)}</strong></td>
           <td class="num mono">${Number(amtYi).toFixed(2)}</td>
