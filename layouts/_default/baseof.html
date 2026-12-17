@@ -6,6 +6,9 @@
   <title>{{ if .IsHome }}{{ .Site.Title }} · {{ .Site.Params.logo.subtitle }}{{ else }}{{ .Title }} - {{ .Site.Title }}{{ end }}</title>
   {{- $desc := .Description | default .Site.Params.description -}}
   <meta name="description" content="{{ $desc }}">
+  {{- if eq .Kind "404" -}}
+  <meta name="robots" content="noindex, follow">
+  {{- end -}}
   <link rel="canonical" href="{{ .Permalink }}">
   <meta property="og:title" content="{{ if .IsHome }}{{ .Site.Title }}{{ else }}{{ .Title }}{{ end }}">
   <meta property="og:description" content="{{ $desc }}">
@@ -37,11 +40,13 @@
     })();
   </script>
 
-  <link rel="stylesheet" href="{{ "css/invest-lab.css" | relURL }}?v=20261216v7">
+  <link rel="stylesheet" href="{{ "css/invest-lab.css" | relURL }}?v=20261216v8">
 
   {{- if not hugo.IsServer -}}
-    {{- with .Site.Params.adsenseClient -}}
-    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={{ . }}" crossorigin="anonymous"></script>
+    {{- if ne .Kind "404" -}}
+      {{- with .Site.Params.adsenseClient -}}
+      <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={{ . }}" crossorigin="anonymous"></script>
+      {{- end -}}
     {{- end -}}
     {{- with .Site.Config.Services.GoogleAnalytics.ID -}}
     <script async src="https://www.googletagmanager.com/gtag/js?id={{ . }}"></script>

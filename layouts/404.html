@@ -1,0 +1,174 @@
+{{ define "main" }}
+{{- $posts := where .Site.RegularPages "Section" "post" -}}
+{{- $latest := first 10 $posts -}}
+{{- $youzis := where .Site.RegularPages "Section" "youzi" -}}
+{{- $topYouzis := first 12 $youzis -}}
+
+<div class="nf-shell">
+  <section class="nf-hero">
+    <div class="nf-head">
+      <span class="nf-badge mono">HTTP 404 · 页面已搬家或链接失效</span>
+      <h1 class="nf-h1">没找到这个页面，但你要查的 A 股公开数据都在这里</h1>
+      <p class="nf-sub">旧链接可能已归档或拼写有误。你可以直接搜股票/基金代码，或一键进入下方免费数据工具与最新盘后复盘。</p>
+    </div>
+
+    <!-- Smart URL-intent hint populated by tiny client-side script -->
+    <div id="nf-smart-hint" class="nf-smart-hint" hidden></div>
+
+    <!-- Instant Stock / Fund / Keyword Quick Search -->
+    <form id="nf-search-form" class="nf-search-row" autocomplete="off">
+      <input id="nf-search-input" class="tools-input" type="search"
+             placeholder="输入 6 位股票/基金代码或名称（如 600519、贵州茅台、012414、章盟主），回车直达工具箱...">
+      <button type="submit" class="tools-btn-soft" style="white-space:nowrap;">立即查询 →</button>
+      <a href="{{ "/" | relURL }}" class="tools-btn-ghost" style="text-decoration:none;white-space:nowrap;">返回首页</a>
+    </form>
+  </section>
+
+  <!-- 5 Core Free Data Tools Grid -->
+  <section class="nf-section">
+    <div class="nf-sec-head">
+      <h2 class="nf-h2">免费 A 股公开数据查询工具箱（免登录 · 每日盘后更新）</h2>
+      <a href="{{ "/tools/" | relURL }}" class="nf-more">进入完整工具箱 →</a>
+    </div>
+    <div class="nf-tools-grid">
+      <a class="nf-tool-card" href="{{ "/tools/?tab=fund" | relURL }}">
+        <div class="nf-tool-title">🏦 查股票 · 公募重仓 &amp; 7季趋势</div>
+        <div class="nf-tool-desc">3,100+ 股全量重仓基金不截断，含连续多季公募加仓榜与 7 季度筹码柱状图。</div>
+      </a>
+      <a class="nf-tool-card" href="{{ "/tools/?tab=fhold" | relURL }}">
+        <div class="nf-tool-title">📑 查基金 / 基金经理前十大</div>
+        <div class="nf-tool-desc">覆盖 13,000+ 只活跃公募与近 3,000 位基金经理，双向穿透持股变化。</div>
+      </a>
+      <a class="nf-tool-card" href="{{ "/tools/?tab=overlap" | relURL }}">
+        <div class="nf-tool-title">🔍 基金持仓撞车 / 重合度检测</div>
+        <div class="nf-tool-desc">任选 2–6 只基金秒算两两重仓重合矩阵与穿透集中度，避开同质化买重。</div>
+      </a>
+      <a class="nf-tool-card" href="{{ "/tools/?tab=youzi" | relURL }}">
+        <div class="nf-tool-title">🐉 游资常青榜 &amp; 机构净买榜</div>
+        <div class="nf-tool-desc">追踪近 30 日顶级游资席位、机构+游资共振信号与机构专用净买排行。</div>
+      </a>
+      <a class="nf-tool-card" href="{{ "/tools/?tab=thermo" | relURL }}">
+        <div class="nf-tool-title">🌡️ 全 A 收盘温度计 &amp; 99分位</div>
+        <div class="nf-tool-desc">每日全市场涨跌分布、涨跌幅中位数与成交额 / 换手率 / 振幅 Top 100。</div>
+      </a>
+      <a class="nf-tool-card" href="{{ "/youzi/" | relURL }}">
+        <div class="nf-tool-title">📚 37 家顶级游资常青档案库</div>
+        <div class="nf-tool-desc">按游资独立归档近 30 日龙虎榜明细、常用席位与偏好行业统计。</div>
+      </a>
+    </div>
+  </section>
+
+  <!-- Latest 10 Reports + Channels/Matrix Two-Column Recovery Area -->
+  <div class="nf-two-col">
+    <section class="nf-card">
+      <div class="nf-sec-head">
+        <h2 class="nf-h2">最新盘后深度复盘（实时同步）</h2>
+        <a href="{{ "/" | relURL }}" class="nf-more">全部复盘 →</a>
+      </div>
+      <div class="nf-post-list">
+        {{- range $latest -}}
+          {{- $cats := .Params.categories | default slice -}}
+          {{- $cat := cond (gt (len $cats) 0) (index $cats 0) "复盘" -}}
+          <a class="nf-post-item" href="{{ .RelPermalink }}">
+            <span class="nf-post-cat">{{ $cat }}</span>
+            <span class="nf-post-title">{{ .Title }}</span>
+            <span class="nf-post-date mono">{{ .Date.Format "01-02" }}</span>
+          </a>
+        {{- end -}}
+      </div>
+    </section>
+
+    <aside class="nf-side-col">
+      <section class="nf-card">
+        <div class="nf-sec-head">
+          <h2 class="nf-h2">按专栏浏览</h2>
+        </div>
+        <div class="nf-cat-grid">
+          <a href="{{ "/categories/%E4%B8%AA%E8%82%A1%E9%A2%84%E8%AD%A6/" | relURL }}" class="cat-row"><span>⚡ 个股99分位预警</span><span class="mono">→</span></a>
+          <a href="{{ "/categories/%E9%BE%99%E8%99%8E%E6%A6%9C/" | relURL }}" class="cat-row"><span>🐉 每日龙虎榜复盘</span><span class="mono">→</span></a>
+          <a href="{{ "/categories/%E5%9F%BA%E9%87%91/" | relURL }}" class="cat-row"><span>🏦 强势股基金反查</span><span class="mono">→</span></a>
+          <a href="{{ "/categories/%E5%91%A8%E6%9C%AB%E6%B7%B1%E5%BA%A6/" | relURL }}" class="cat-row"><span>📊 周末深度观察</span><span class="mono">→</span></a>
+          <a href="{{ "/categories/%E6%9C%9F%E8%B4%A7%E8%A7%82%E5%AF%9F/" | relURL }}" class="cat-row"><span>📈 期货跨市场观察</span><span class="mono">→</span></a>
+          <a href="{{ "/about/" | relURL }}" class="cat-row"><span>📖 指标口径与说明</span><span class="mono">→</span></a>
+        </div>
+      </section>
+
+      {{- if gt (len $topYouzis) 0 -}}
+      <section class="nf-card">
+        <div class="nf-sec-head">
+          <h2 class="nf-h2">热门游资常青页</h2>
+          <a href="{{ "/youzi/" | relURL }}" class="nf-more">全部 →</a>
+        </div>
+        <div class="nf-chip-wrap">
+          {{- range $topYouzis -}}
+            {{- $shortName := replaceRE "最新龙虎榜.*$" "" .Title -}}
+            <a class="tools-chip" href="{{ .RelPermalink }}" style="text-decoration:none;">{{ $shortName }}</a>
+          {{- end -}}
+        </div>
+      </section>
+      {{- end -}}
+
+      <section class="nf-card">
+        <div class="nf-sec-head">
+          <h2 class="nf-h2">OneCoder 全站矩阵</h2>
+        </div>
+        <div class="eco-links">
+          <a href="https://www.coderli.com/" target="_blank" rel="noopener" class="eco-link">技术主博客</a>
+          <a href="https://wiki.coderli.com/" target="_blank" rel="noopener" class="eco-link">信奥知识库</a>
+          <a href="https://wiki.coderli.com/tools/" target="_blank" rel="noopener" class="eco-link">算法可视化工具</a>
+          <a href="https://oi.coderli.com/" target="_blank" rel="noopener" class="eco-link">OI-Game 闯关</a>
+        </div>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<script>
+(function () {
+  var path = "";
+  try { path = decodeURIComponent(window.location.pathname || ""); } catch (e) { path = window.location.pathname || ""; }
+  var lower = path.toLowerCase();
+  var hint = document.getElementById("nf-smart-hint");
+  var codeMatch = path.match(/\b([03689]\d{5}|[0125]\d{5})\b/);
+  if (hint) {
+    if (codeMatch) {
+      var code = codeMatch[1];
+      var isStock = /^(60|68|00|30|43|83|87|92)/.test(code);
+      var url = isStock ? ("/tools/?tab=fund&code=" + code) : ("/tools/?tab=fhold&fund=" + code);
+      hint.innerHTML = '<span>🔎 检测到你访问的路径中包含代码 <strong class="mono">' + code + '</strong>，猜你想直接查看它的持仓数据：</span>' +
+        '<a class="tools-mini-btn" href="' + url + '" style="text-decoration:none;">一键直达 ' + code + ' 详情 →</a>';
+      hint.hidden = false;
+    } else if (/lhb|youzi|龙虎榜|游资/.test(lower)) {
+      hint.innerHTML = '<span>🐉 你访问的像是龙虎榜 / 游资旧链接：</span>' +
+        '<a class="tools-mini-btn" href="/tools/?tab=youzi" style="text-decoration:none;">直达近30日游资 &amp; 机构榜 →</a>';
+      hint.hidden = false;
+    } else if (/fund|基金/.test(lower)) {
+      hint.innerHTML = '<span>🏦 你访问的像是公募基金反查旧链接：</span>' +
+        '<a class="tools-mini-btn" href="/tools/?tab=fund" style="text-decoration:none;">直达全量公募重仓反查工具 →</a>';
+      hint.hidden = false;
+    } else if (/alert|预警|99/.test(lower)) {
+      hint.innerHTML = '<span>⚡ 你访问的像是 99 分位异动预警旧链接：</span>' +
+        '<a class="tools-mini-btn" href="/tools/?tab=thermo" style="text-decoration:none;">直达全A收盘温度计 &amp; Top 100 →</a>';
+      hint.hidden = false;
+    }
+  }
+
+  var form = document.getElementById("nf-search-form");
+  var inp = document.getElementById("nf-search-input");
+  if (form && inp) {
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var q = (inp.value || "").trim();
+      if (!q) { window.location.href = "/tools/"; return; }
+      if (/^(60|68|00|30|43|83|87|92)\d{4}$/.test(q)) {
+        window.location.href = "/tools/?tab=fund&code=" + encodeURIComponent(q);
+      } else if (/^\d{6}$/.test(q)) {
+        window.location.href = "/tools/?tab=fhold&fund=" + encodeURIComponent(q);
+      } else {
+        window.location.href = "/tools/?tab=fhold&mgr=" + encodeURIComponent(q);
+      }
+    });
+  }
+})();
+</script>
+{{ end }}
