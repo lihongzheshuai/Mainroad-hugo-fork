@@ -25,6 +25,11 @@
         <div class="tools-meta-badge" id="tools-meta-badge">
           <div class="mono" style="font-size:11.5px;color:var(--ink-muted);">最新数据口径</div>
           <div id="tools-meta-line" class="mono" style="font-size:12.5px;font-weight:700;color:var(--ink-primary);margin-top:2px;">加载中...</div>
+          <div class="tools-usage-hero-row mono" id="tools-usage-hero" hidden>
+            <span>累计使用 <strong id="tools-usage-total">0</strong> 次</span>
+            <span class="tools-usage-dot">·</span>
+            <span>访问 <strong id="tools-usage-visits">0</strong> 次</span>
+          </div>
         </div>
       </div>
 
@@ -531,6 +536,60 @@
         </div>
       </div>
 
+      <div class="side-card" id="tools-usage-card">
+        <div class="side-title">
+          <span>工具使用统计</span>
+          <span class="mono" style="font-size:11px; color:var(--brand);">实时 · 累计</span>
+        </div>
+        <div class="tools-usage-kpis">
+          <div class="tools-usage-kpi">
+            <span class="tools-usage-kpi-lbl">累计查询使用</span>
+            <strong class="mono tools-usage-kpi-val" id="us-total">—</strong>
+          </div>
+          <div class="tools-usage-kpi">
+            <span class="tools-usage-kpi-lbl">工具箱总访问</span>
+            <strong class="mono tools-usage-kpi-val" id="us-visits">—</strong>
+          </div>
+        </div>
+        <div class="tools-usage-list" id="tools-usage-list">
+          <button type="button" class="tools-usage-item" data-usage-tool="fund">
+            <div class="tools-usage-item-top">
+              <span>🏦 查股票·公募重仓</span>
+              <strong class="mono" id="us-tool-fund">—</strong>
+            </div>
+            <div class="tools-usage-bar-track"><div class="tools-usage-bar-fill" id="us-bar-fund" style="width:0%"></div></div>
+          </button>
+          <button type="button" class="tools-usage-item" data-usage-tool="fhold">
+            <div class="tools-usage-item-top">
+              <span>📑 查基金 / 经理</span>
+              <strong class="mono" id="us-tool-fhold">—</strong>
+            </div>
+            <div class="tools-usage-bar-track"><div class="tools-usage-bar-fill" id="us-bar-fhold" style="width:0%"></div></div>
+          </button>
+          <button type="button" class="tools-usage-item" data-usage-tool="overlap">
+            <div class="tools-usage-item-top">
+              <span>🔍 基金撞车检测</span>
+              <strong class="mono" id="us-tool-overlap">—</strong>
+            </div>
+            <div class="tools-usage-bar-track"><div class="tools-usage-bar-fill" id="us-bar-overlap" style="width:0%"></div></div>
+          </button>
+          <button type="button" class="tools-usage-item" data-usage-tool="youzi">
+            <div class="tools-usage-item-top">
+              <span>🐉 游资 &amp; 机构榜</span>
+              <strong class="mono" id="us-tool-youzi">—</strong>
+            </div>
+            <div class="tools-usage-bar-track"><div class="tools-usage-bar-fill" id="us-bar-youzi" style="width:0%"></div></div>
+          </button>
+          <button type="button" class="tools-usage-item" data-usage-tool="thermo">
+            <div class="tools-usage-item-top">
+              <span>🌡️ 全 A 收盘温度计</span>
+              <strong class="mono" id="us-tool-thermo">—</strong>
+            </div>
+            <div class="tools-usage-bar-track"><div class="tools-usage-bar-fill" id="us-bar-thermo" style="width:0%"></div></div>
+          </button>
+        </div>
+      </div>
+
       {{ partial "ad-unit.html" (dict "Site" .Site "slot" .Site.Params.adsenseSlotSidebar "format" "auto" "layout" "") }}
 
       <div class="side-card">
@@ -546,5 +605,5 @@
   </aside>
 </div>
 
-<script src="{{ "js/invest-tools.js" | relURL }}?v=20261216v7" defer></script>
+<script src="{{ "js/invest-tools.js" | relURL }}?v=20261218v8" defer></script>
 {{ end }}

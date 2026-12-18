@@ -224,6 +224,87 @@
     return cache.fholdShards[digit][fcode] || [];
   }
 
+  const USAGE_KEYS = ["fund", "fhold", "overlap", "youzi", "thermo"];
+  const usageState = {
+    visits: null,
+    total: null,
+    tools: { fund: 0, fhold: 0, overlap: 0, youzi: 0, thermo: 0 },
+    lastHitAt: Object.create(null),
+  };
+
+  async function apiViewCount(slug, method) {
+    try {
+      const res = await fetch(`/api/views/${encodeURIComponent(slug)}`, {
+        method: method || "GET",
+        credentials: "same-origin",
+      });
+      if (!res.ok) return null;
+      const data = await res.json();
+      return data && typeof data.views === "number" ? data.views : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function renderUsageStats() {
+    const heroBox = $("tools-usage-hero");
+    const heroTotal = $("tools-usage-total");
+    const heroVisits = $("tools-usage-visits");
+    const usTotal = $("us-total");
+    const usVisits = $("us-visits");
+
+    const sumTools = USAGE_KEYS.reduce((acc, k) => acc + (Number(usageState.tools[k]) || 0), 0);
+    const totalNum = Math.max(Number(usageState.total) || 0, sumTools);
+    const visitsNum = Number(usageState.visits) || 0;
+
+    if (usageState.visits !== null || usageState.total !== null) {
+      if (heroTotal) heroTotal.textContent = totalNum.toLocaleString();
+      if (heroVisits) heroVisits.textContent = visitsNum.toLocaleString();
+      if (heroBox) heroBox.hidden = false;
+      if (usTotal) usTotal.textContent = `${totalNum.toLocaleString()} 次`;
+      if (usVisits) usVisits.textContent = `${visitsNum.toLocaleString()} 次`;
+    }
+
+    const maxTool = Math.max(1, ...USAGE_KEYS.map((k) => Number(usageState.tools[k]) || 0));
+    USAGE_KEYS.forEach((k) => {
+      const val = Number(usageState.tools[k]) || 0;
+      const numEl = $(`us-tool-${k}`);
+      const barEl = $(`us-bar-${k}`);
+      if (numEl) numEl.textContent = `${val.toLocaleString()} 次`;
+      if (barEl) barEl.style.width = `${val > 0 ? Math.max(8, Math.round((val / maxTool) * 100)) : 0}%`;
+      const rowBtn = document.querySelector(`.tools-usage-item[data-usage-tool="${k}"]`);
+      if (rowBtn) rowBtn.classList.toggle("is-active", state.tab === k);
+    });
+  }
+
+  async function initUsageStats() {
+    const [visits, total, ...toolCounts] = await Promise.all([
+      apiViewCount("invest-tools-visits", "POST"),
+      apiViewCount("invest-tools-uses-total", "GET"),
+      ...USAGE_KEYS.map((k) => apiViewCount(`invest-tools-use-${k}`, "GET")),
+    ]);
+    if (visits !== null) usageState.visits = visits;
+    if (total !== null) usageState.total = total;
+    USAGE_KEYS.forEach((k, idx) => {
+      if (toolCounts[idx] !== null) usageState.tools[k] = toolCounts[idx];
+    });
+    renderUsageStats();
+  }
+
+  async function trackToolUse(toolKey) {
+    if (!USAGE_KEYS.includes(toolKey)) return;
+    const now = Date.now();
+    if (now - (usageState.lastHitAt[toolKey] || 0) < 2500) return;
+    usageState.lastHitAt[toolKey] = now;
+    const [toolVal, totalVal] = await Promise.all([
+      apiViewCount(`invest-tools-use-${toolKey}`, "POST"),
+      apiViewCount("invest-tools-uses-total", "POST"),
+    ]);
+    if (toolVal !== null) usageState.tools[toolKey] = toolVal;
+    if (totalVal !== null) usageState.total = totalVal;
+    renderUsageStats();
+  }
+
   async function switchTab(tab, opts) {
     state.tab = tab;
     document.querySelectorAll(".tools-tab").forEach((b) => {
@@ -236,12 +317,20 @@
       p.classList.toggle("active", on);
       p.hidden = !on;
     });
+    document.querySelectorAll(".tools-usage-item[data-usage-tool]").forEach((rowBtn) => {
+      rowBtn.classList.toggle("is-active", rowBtn.dataset.usageTool === tab);
+    });
 
     if (tab === "fund") await ensureFundIndex();
     else if (tab === "fhold") await ensureFundHoldIndex();
     else if (tab === "overlap") await ensureOverlapReady();
-    else if (tab === "youzi") await renderLhbTab();
-    else if (tab === "thermo") await ensureThermo();
+    else if (tab === "youzi") {
+      await renderLhbTab();
+      if (!opts || !opts.skipTrack) trackToolUse("youzi");
+    } else if (tab === "thermo") {
+      await ensureThermo();
+      if (!opts || !opts.skipTrack) trackToolUse("thermo");
+    }
     if (!opts || !opts.skipUrl) updateUrl();
   }
 
@@ -464,6 +553,7 @@
     $("fd-filter-fund").value = "";
     $("fd-status-filter").value = "all";
     updateUrl();
+    trackToolUse("fund");
 
     const [sym, name, ind, cnt, prevCnt, maxR, cp, chg, streak, streakAdd] = row;
     $("fd-title").textContent = name;
@@ -722,6 +812,7 @@
     $("fhold-detail-box").hidden = false;
     $("fhold-clear-btn").hidden = false;
     updateUrl();
+    trackToolUse("fhold");
 
     const [fc, fn, ftype, mgr, cnt, , sum10] = row;
     $("fh-title").textContent = fn;
@@ -866,6 +957,7 @@
     const fmap = cache.fundMetaMap || {};
     $("ov-result-box").hidden = false;
     $("ov-copy-link").hidden = false;
+    trackToolUse("overlap");
 
     const holdingsArr = await Promise.all(codes.map((fc) => loadFundHoldings(fc)));
     const fundMaps = holdingsArr.map((holds) => {
@@ -1377,6 +1469,12 @@
     document.querySelectorAll(".tools-tab").forEach((b) => {
       b.addEventListener("click", () => switchTab(b.dataset.tab));
     });
+    document.querySelectorAll(".tools-usage-item[data-usage-tool]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        switchTab(btn.dataset.usageTool);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    });
 
     document.querySelectorAll("[data-stock-rank]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -1384,6 +1482,7 @@
         state.rankPage = 1;
         document.querySelectorAll("[data-stock-rank]").forEach((b) => b.classList.toggle("active", b === btn));
         renderStockRanking();
+        trackToolUse("fund");
       });
     });
     $("rank-filter-input").addEventListener("input", (e) => {
@@ -1554,6 +1653,7 @@
         await ensureFundHoldIndex();
         renderFundHoldList();
         updateUrl();
+        trackToolUse("fhold");
       });
     });
     $("fh-copy-link").addEventListener("click", () => {
@@ -1565,6 +1665,7 @@
         state.lhbMode = btn.dataset.lhbMode;
         await renderLhbTab();
         updateUrl();
+        trackToolUse("youzi");
       });
     });
     document.querySelectorAll("[data-yz-days]").forEach((btn) => {
@@ -1581,6 +1682,7 @@
         state.yzPage = 1;
         document.querySelectorAll("[data-yz-signal]").forEach((b) => b.classList.toggle("active", b === btn));
         renderYouzi();
+        trackToolUse("youzi");
       });
     });
     $("yz-search-input").addEventListener("input", (e) => {
@@ -1631,6 +1733,7 @@
         state.thPage = 1;
         document.querySelectorAll("[data-th-list]").forEach((b) => b.classList.toggle("active", b === btn));
         renderThermoList();
+        trackToolUse("thermo");
       });
     });
     $("th-filter-input").addEventListener("input", (e) => {
@@ -1643,6 +1746,7 @@
   async function boot() {
     bindEvents();
     loadMeta();
+    initUsageStats();
     const params = new URLSearchParams(window.location.search);
     const tab = params.get("tab");
     const code = params.get("code");

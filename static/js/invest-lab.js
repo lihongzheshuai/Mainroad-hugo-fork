@@ -246,6 +246,26 @@
       }
     }
 
+    // 1b. Homepage tools strip: read-only GET /api/views/invest-tools-uses-total
+    var homeToolEl = document.getElementById('home-tools-usage');
+    if (homeToolEl) {
+      var toolSlug = (homeToolEl.getAttribute('data-view-slug') || '').trim();
+      if (toolSlug) {
+        fetch('/api/views/' + encodeURIComponent(toolSlug), {
+          method: 'GET',
+          credentials: 'same-origin'
+        })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (data) {
+            if (data && typeof data.views === 'number' && data.views > 0) {
+              homeToolEl.textContent = '已累计使用 ' + data.views.toLocaleString() + ' 次';
+              homeToolEl.classList.remove('hidden');
+            }
+          })
+          .catch(function () {});
+      }
+    }
+
     // 2. Homepage / category feed cards: read-only GET /api/views/<slug> (throttled queue)
     var cardEls = Array.prototype.slice.call(document.querySelectorAll('.card-views[data-view-slug]'));
     if (!cardEls.length) return;
