@@ -49,12 +49,27 @@ exports.handler = async function (event) {
     };
   }
 
+  const isReadOnly = method === 'GET';
+  // Work around upstream Next.js GET route caching: forward read-only GET as POST with
+  // the anti-refresh cookie `viewed_<slug>=true`, which reads the live DB count without incrementing.
+  const upstreamMethod = 'POST';
   const headers = {
     'x-api-token': token,
     'Origin': 'https://invest.coderli.com',
   };
-  if (event.headers && event.headers.cookie) {
-    headers['Cookie'] = event.headers.cookie;
+  const incomingCookie = (event.headers && event.headers.cookie) || '';
+  if (isReadOnly) {
+    headers['Cookie'] = `viewed_${slug}=true`;
+  } else if (slug === 'invest-tools-uses-total') {
+    // Allow total tool counter to increment across distinct tools within 30s (client already throttles per-tool)
+    const filtered = incomingCookie
+      .split(';')
+      .map((c) => c.trim())
+      .filter((c) => c && !c.startsWith(`viewed_${slug}=`))
+      .join('; ');
+    if (filtered) headers['Cookie'] = filtered;
+  } else if (incomingCookie) {
+    headers['Cookie'] = incomingCookie;
   }
   if (event.headers && event.headers['x-forwarded-for']) {
     headers['X-Forwarded-For'] = event.headers['x-forwarded-for'];
@@ -65,7 +80,7 @@ exports.handler = async function (event) {
 
   try {
     const upstream = await fetch(`${apiBase}/api/views/${encodeURIComponent(slug)}`, {
-      method,
+      method: upstreamMethod,
       headers,
     });
     const text = await upstream.text();
@@ -76,13 +91,14 @@ exports.handler = async function (event) {
       data = {};
     }
 
+    const isToolsMetric = slug.startsWith('invest-tools-');
     const respHeaders = {
       'Content-Type': 'application/json',
-      'Cache-Control': method === 'GET' ? 'public, max-age=30' : 'no-store',
+      'Cache-Control': isReadOnly ? (isToolsMetric ? 'no-store' : 'public, max-age=15') : 'no-store',
     };
-    const setCookie = upstream.headers.get('set-cookie');
+    const setCookie = !isReadOnly && slug !== 'invest-tools-uses-total' ? upstream.headers.get('set-cookie') : null;
     if (setCookie) {
-      // Rewrite upstream Domain if present so the browser stores the 2h anti-refresh cookie on invest.coderli.com
+      // Rewrite upstream Domain if present so the browser stores the anti-refresh cookie on invest.coderli.com
       respHeaders['Set-Cookie'] = setCookie.replace(/;\s*Domain=[^;]+/gi, '');
     }
 
