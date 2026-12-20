@@ -36,6 +36,7 @@
     fholdSize: 25,
     ovFunds: [],
     lhbMode: "youzi", // youzi | inst
+    yzCat: "youzi", // youzi | quant | retail
     yzDays: 30,
     yzSignal: "all",
     yzSelected: "",
@@ -1130,14 +1131,23 @@
     const hKey = days === 5 ? "h5" : days === 15 ? "h15" : "h30";
     const vKey = days === 5 ? "v5" : days === 15 ? "v15" : "v30";
 
+    const cat = state.yzCat || "youzi";
+    const catLabel = cat === "quant" ? "量化/外资通道" : cat === "retail" ? "拉萨散户天团" : "知名游资";
     const activeYz = (data.youzi || [])
-      .filter((y) => y[hKey] > 0)
+      .filter((y) => (y.cat || "youzi") === cat && y[hKey] > 0)
       .sort((a, b) => b[hKey] - a[hKey] || Math.abs(b[vKey]) - Math.abs(a[vKey]));
 
+    if ($("yz-cards-title")) {
+      $("yz-cards-title").textContent = cat === "quant"
+        ? "量化 / 外资 / 总部通道活跃排行（独立口径）"
+        : cat === "retail"
+          ? "东方财富拉萨 / 西藏散户集中营（独立口径）"
+          : "顶级游资席位活跃排行（已隔离量化与散户席位）";
+    }
     const toggleBtn = $("yz-toggle-all");
     if (toggleBtn) {
       toggleBtn.hidden = activeYz.length <= 15;
-      toggleBtn.textContent = state.yzShowAllCards ? "收起游资卡片" : `展开全部 ${activeYz.length} 家游资`;
+      toggleBtn.textContent = state.yzShowAllCards ? "收起席位卡片" : `展开全部 ${activeYz.length} 家${catLabel}`;
     }
 
     const cardsBox = $("yz-cards");
@@ -1146,16 +1156,34 @@
       .map((y) => {
         const isSel = state.yzSelected === y.n;
         const indTxt = (y.ind || []).slice(0, 2).join(" / ");
-        return `<button type="button" class="tools-yz-card${isSel ? " active" : ""}" data-yz="${esc(y.n)}">
+        const tierShort = y.tier ? y.tier.replace(/\(.*?\)/g, "").trim() : "";
+        return `<button type="button" class="tools-yz-card${isSel ? " active" : ""}" data-yz="${esc(y.n)}" title="${esc(y.style || "")}">
           <div class="tools-yz-head">
             <strong>${esc(y.n)}</strong>
             <span class="mono muted">${y[hKey]}次</span>
           </div>
           <div class="tools-yz-net mono ${clsNum(y[vKey])}">${fmtWan(y[vKey])}</div>
-          <div class="tools-yz-ind">${esc(indTxt || "多行业")}</div>
+          <div class="tools-yz-ind">${esc(tierShort ? tierShort + " · " : "")}${esc(indTxt || "多行业")}</div>
         </button>`;
       })
       .join("");
+
+    const styleBanner = $("yz-style-banner");
+    if (styleBanner) {
+      const selObj = state.yzSelected ? (data.youzi || []).find((y) => y.n === state.yzSelected) : null;
+      if (selObj && (selObj.style || selObj.tier)) {
+        styleBanner.innerHTML = `<strong>${esc(selObj.n)}</strong>${selObj.tier ? ` · <span class="mono">${esc(selObj.tier)}</span>` : ""}：${esc(selObj.style || "")}`;
+        styleBanner.hidden = false;
+      } else if (cat === "quant") {
+        styleBanner.innerHTML = "<strong>🤖 量化/外资通道独立口径</strong>：涵盖国泰海通总部、高盛/瑞银/摩根大通、中信/中金/华鑫及开源西安程序化打板通道，不混入游资统计。";
+        styleBanner.hidden = false;
+      } else if (cat === "retail") {
+        styleBanner.innerHTML = "<strong>🐑 拉萨散户天团独立口径</strong>：聚合东方财富拉萨/山南/昌都全部线上散户席位；若高位大额净买且该股总净额为负，常提示筹码向散户派发。";
+        styleBanner.hidden = false;
+      } else {
+        styleBanner.hidden = true;
+      }
+    }
 
     cardsBox.querySelectorAll(".tools-yz-card").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -1170,6 +1198,8 @@
     const sig = state.yzSignal;
     const recs = (data.records || []).filter((r) => {
       if (!validDates.has(r[0])) return false;
+      const rCat = r[10] || "youzi";
+      if (!state.yzSelected && rCat !== cat) return false;
       if (state.yzSelected && r[4] !== state.yzSelected) return false;
       const yzNet = Number(r[6] || 0);
       const instNet = r[9];
@@ -1186,10 +1216,10 @@
     const slice = recs.slice(offset, offset + state.yzSize);
 
     $("yz-reset-btn").hidden = !state.yzSelected && !q && sig === "all";
-    const sigTxt = sig === "resonance" ? " · 🔥机构+游资共振净买" : sig === "divergence" ? " · ⚡机构vs游资分歧" : "";
+    const sigTxt = sig === "resonance" ? " · 🔥机构+席位共振净买" : sig === "divergence" ? " · ⚡机构vs席位分歧" : "";
     $("yz-records-title").textContent = state.yzSelected
       ? `「${state.yzSelected}」近 ${days} 交易日龙虎榜明细${sigTxt}`
-      : `顶级游资近 ${days} 交易日上榜明细${sigTxt}`;
+      : `${catLabel}近 ${days} 交易日上榜明细${sigTxt}`;
     $("yz-records-count").textContent = `全量匹配 ${total} 条（无截断）`;
 
     const tbody = $("yz-tbody");
@@ -1688,6 +1718,17 @@
         state.yzPage = 1;
         document.querySelectorAll("[data-yz-days]").forEach((b) => b.classList.toggle("active", b === btn));
         renderYouzi();
+      });
+    });
+    document.querySelectorAll("[data-yz-cat]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.yzCat = btn.dataset.yzCat;
+        state.yzSelected = "";
+        state.yzShowAllCards = false;
+        state.yzPage = 1;
+        document.querySelectorAll("[data-yz-cat]").forEach((b) => b.classList.toggle("active", b === btn));
+        renderYouzi();
+        trackToolUse("youzi");
       });
     });
     document.querySelectorAll("[data-yz-signal]").forEach((btn) => {

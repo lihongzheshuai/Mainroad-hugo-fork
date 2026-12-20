@@ -778,16 +778,24 @@ ins.adsbygoogle[data-ad-status="unfilled"] {
 .tools-youzi-bar, .tools-subtabs { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .tools-period-pills { display: flex; flex-wrap: wrap; gap: 6px; }
 .tools-yz-grid {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 9px;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 9px;
 }
 .tools-yz-card {
   display: flex; flex-direction: column; gap: 4px; padding: 10px 11px;
   border-radius: 10px; border: 1px solid var(--border-hairline); background: var(--bg-subtle);
   cursor: pointer; text-align: left; color: var(--ink-primary); transition: all 130ms ease;
+  min-width: 0;
 }
 .tools-yz-card:hover { border-color: var(--brand-border); background: var(--brand-surface); }
 .tools-yz-card.active { border-color: var(--brand); background: var(--brand-surface); box-shadow: 0 0 0 1px var(--brand); }
-.tools-yz-head { display: flex; align-items: center; justify-content: space-between; font-size: 13.5px; }
+.tools-yz-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13.5px; }
+.tools-yz-head strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tools-yz-head span { white-space: nowrap; flex-shrink: 0; font-size: 12px; }
+.tools-yz-banner {
+  margin-top: 10px; padding: 9px 13px; border-radius: 9px;
+  background: var(--bg-subtle); border: 1px solid var(--border-hairline);
+  font-size: 12.5px; line-height: 1.55; color: var(--ink-secondary);
+}
 .tools-yz-net { font-size: 15px; font-weight: 800; }
 .tools-yz-ind { font-size: 11px; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tools-inline-link {

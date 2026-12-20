@@ -388,13 +388,18 @@
           </div>
 
           <div class="tools-subtabs" style="margin-top:10px;">
-            <button type="button" class="pill-btn active" data-yz-signal="all">全部游资记录</button>
-            <button type="button" class="pill-btn" data-yz-signal="resonance">🔥 机构+游资共振净买</button>
-            <button type="button" class="pill-btn" data-yz-signal="divergence">⚡ 机构 vs 游资多空分歧</button>
+            <button type="button" class="pill-btn active" data-yz-cat="youzi">🔥 知名游资</button>
+            <button type="button" class="pill-btn" data-yz-cat="quant">🤖 量化/外资通道</button>
+            <button type="button" class="pill-btn" data-yz-cat="retail">🐑 拉萨散户天团</button>
+            <span style="width:1px;height:18px;background:var(--border-hairline);margin:0 4px;"></span>
+            <button type="button" class="pill-btn active" data-yz-signal="all">全部记录</button>
+            <button type="button" class="pill-btn" data-yz-signal="resonance">🔥 机构+席位共振净买</button>
+            <button type="button" class="pill-btn" data-yz-signal="divergence">⚡ 机构 vs 席位多空分歧</button>
           </div>
+          <div id="yz-style-banner" class="tools-yz-banner" hidden></div>
 
           <div class="tools-section-head" style="margin-top:14px;">
-            <h2 class="tools-h2">顶级游资席位活跃排行</h2>
+            <h2 id="yz-cards-title" class="tools-h2">顶级游资席位活跃排行</h2>
             <div style="display:flex;align-items:center;gap:10px;">
               <span class="mono tools-hint">点击任意卡片筛选 · 自动换算万/亿</span>
               <button id="yz-toggle-all" type="button" class="tools-mini-btn">展开全部游资</button>
@@ -681,4 +686,4 @@
   </aside>
 </div>
 
-<script src="{{ "js/invest-tools.js" | relURL }}?v=20261220v9" defer></script>
+<script src="{{ "js/invest-tools.js" | relURL }}?v=20261220v11" defer></script>
