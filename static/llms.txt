@@ -2,7 +2,7 @@
 
 > 基于 100% 公开免费数据的 A 股龙虎榜、公募重仓基金双向反查、多基金撞车检测、个股 99 分位极值预警与期货跨市场投研复盘平台。客观统计，不预测涨跌，不构成投资建议。
 
-- 最新同步时间：2026-12-20 12:30 (CST, UTC+8)
+- 最新同步时间：2026-12-20 15:02 (CST, UTC+8)
 - 当前数据规模：覆盖 3121 只公募重仓 A 股、13491 只活跃公募基金（连续 7 季度持仓）、37 家一线游资（近 30 交易日，最新 2026-12-18）、578 只机构专用龙虎榜标的。
 - 网站地图：https://invest.coderli.com/sitemap.xml
 - RSS 订阅：https://invest.coderli.com/index.xml
@@ -45,6 +45,7 @@
 - [周末深度｜A 股估值水位、大小盘风格与可转债温度计 (2026-12-12)](https://invest.coderli.com/post/weekly-valuation-2026-12-12/) (2026-12-12)
 - [周末深度｜龙虎榜与知名游资周度资金图谱 (2026-12-19)](https://invest.coderli.com/post/weekly-lhb-youzi-2026-12-19/) (2026-12-19)
 - [周末深度｜龙虎榜与知名游资周度资金图谱 (2026-12-12)](https://invest.coderli.com/post/weekly-lhb-youzi-2026-12-12/) (2026-12-12)
+- [周末期货观察｜四大股指基差与大宗商品跨市场信号 (2026-12-20)](https://invest.coderli.com/post/weekly-futures-macro-2026-12-20/) (2026-12-20)
 - [周末期货观察｜四大股指基差与大宗商品跨市场信号 (2026-12-13)](https://invest.coderli.com/post/weekly-futures-macro-2026-12-13/) (2026-12-13)
 - [周末深度｜ETF 聪明钱流向与公募重仓归因周报 (2026-12-20)](https://invest.coderli.com/post/weekly-fund-etf-2026-12-20/) (2026-12-20)
 - [周末深度｜ETF 聪明钱流向与公募重仓归因周报 (2026-12-13)](https://invest.coderli.com/post/weekly-fund-etf-2026-12-13/) (2026-12-13)
@@ -52,7 +53,6 @@
 - [周末投资新闻分类汇总 (2026-04-25)](https://invest.coderli.com/post/news-weekend-2026-04-25/) (2026-04-25)
 - [周末投资新闻分类汇总 (2026-04-19)](https://invest.coderli.com/post/news-weekend-2026-04-19/) (2026-04-19)
 - [周末投资新闻分类汇总 (2026-04-18)](https://invest.coderli.com/post/news-weekend-2026-04-18/) (2026-04-18)
-- [周末投资新闻分类汇总 (2026-04-06)](https://invest.coderli.com/post/news-weekend-2026-04-06/) (2026-04-06)
 
 ## OneCoder 关联站点矩阵
 
