@@ -77,7 +77,7 @@
         </button>
         <button type="button" class="tools-tab{{ if eq $defaultTab "drift" }} active{{ end }}" data-tab="drift" role="tab" aria-selected="{{ if eq $defaultTab "drift" }}true{{ else }}false{{ end }}">
           <span>🧬 基金漂移/一拖多</span>
-          <span class="tools-tab-tag mono" id="tab-badge-drift">7季体检</span>
+          <span class="tools-tab-tag mono" id="tab-badge-drift">全历史100季</span>
         </button>
         <button type="button" class="tools-tab{{ if eq $defaultTab "lhbstock" }} active{{ end }}" data-tab="lhbstock" role="tab" aria-selected="{{ if eq $defaultTab "lhbstock" }}true{{ else }}false{{ end }}">
           <span>🔬 个股五方龙虎榜</span>
@@ -546,7 +546,7 @@
     <section id="panel-drift" class="tools-panel{{ if eq $defaultTab "drift" }} active{{ end }}" role="tabpanel"{{ if ne $defaultTab "drift" }} hidden{{ end }}>
       <div class="tools-card">
         <div class="tools-subtabs" style="margin-top:0;margin-bottom:12px;">
-          <button type="button" class="pill-btn active" data-drift-mode="fund">🧬 基金 7 季度换手 &amp; 漂移体检</button>
+          <button type="button" class="pill-btn active" data-drift-mode="fund">🧬 基金全历史换手 &amp; 漂移体检</button>
           <button type="button" class="pill-btn" data-drift-mode="mgr">👥 基金经理「一拖多」克隆基体检</button>
         </div>
 
@@ -561,7 +561,7 @@
             <button id="dr-clear-btn" type="button" class="tools-btn-ghost" hidden>返回全市场体检榜</button>
           </div>
 
-          <!-- Two-Quarter Custom Comparison Bar (works for both Full List & Single Fund Detail) -->
+          <!-- Two-Quarter Custom Comparison Bar (Full History 2001Q4-2026Q3, 100 Quarters!) -->
           <div class="dr-qbar">
             <div class="dr-qbar-selects">
               <span class="dr-qbar-lbl">📅 对比区间：</span>
@@ -570,10 +570,11 @@
               <select id="dr-q-to" class="tools-select dr-q-sel" aria-label="结束季度"></select>
             </div>
             <div class="dr-qbar-presets">
-              <button type="button" class="pill-btn" data-dr-preset="1q">近1季 (26Q2→26Q3)</button>
-              <button type="button" class="pill-btn" data-dr-preset="2q">近半年 (26Q1→26Q3)</button>
-              <button type="button" class="pill-btn" data-dr-preset="4q">近1年 (25Q3→26Q3)</button>
-              <button type="button" class="pill-btn active" data-dr-preset="all">全7季 (25Q1→26Q3)</button>
+              <button type="button" class="pill-btn" data-dr-preset="1q">近1季</button>
+              <button type="button" class="pill-btn active" data-dr-preset="1y">近1年</button>
+              <button type="button" class="pill-btn" data-dr-preset="3y">近3年</button>
+              <button type="button" class="pill-btn" data-dr-preset="5y">近5年</button>
+              <button type="button" class="pill-btn" data-dr-preset="10y">近10年</button>
             </div>
           </div>
 
@@ -625,11 +626,16 @@
             </div>
 
             <div class="tools-section-head" style="margin-top:18px;">
-              <h2 class="tools-h2">连续 7 个季度前十大重仓留存热力矩阵（已高亮当前对比两季）</h2>
-              <span class="mono tools-hint">颜色越深代表当季持仓占比越高</span>
+              <h2 id="dr-mat-title" class="tools-h2">历史多季度前十大重仓留存热力矩阵（已高亮当前对比两季）</h2>
+              <div class="dr-qbar-presets">
+                <button type="button" class="pill-btn active" data-dr-matwin="8">近8季</button>
+                <button type="button" class="pill-btn" data-dr-matwin="12">近3年</button>
+                <button type="button" class="pill-btn" data-dr-matwin="20">近5年</button>
+                <button type="button" class="pill-btn" data-dr-matwin="all">成立以来全历史</button>
+              </div>
             </div>
-            <div class="tools-table-wrap">
-              <table class="tools-table">
+            <div class="tools-table-wrap dr-mat-wrap" id="dr-mat-wrap">
+              <table class="tools-table dr-mat-table">
                 <thead id="dr-mat-thead"></thead>
                 <tbody id="dr-mat-tbody"></tbody>
               </table>
@@ -651,8 +657,8 @@
                     <th>基金经理</th>
                     <th class="num" id="dr-th-overlap">区间重合度</th>
                     <th class="num" id="dr-th-replaced">区间新进</th>
-                    <th class="num">7季季均换手</th>
-                    <th class="num">全期压舱</th>
+                    <th class="num">历史季数</th>
+                    <th class="num">近7季换手</th>
                     <th>风格画像</th>
                   </tr>
                 </thead>
@@ -826,7 +832,7 @@
         </a>
         <a href="{{ "/tools/fund-drift/" | relURL }}" class="tools-seo-card{{ if eq .RelPermalink "/tools/fund-drift/" }} current{{ end }}">
           <strong>🧬 基金漂移 &amp; 一拖多</strong>
-          <span>任意两季对比、7 季热力图与 619 位经理体检</span>
+          <span>25年100季任意两季对比与 619 位经理体检</span>
         </a>
         <a href="{{ "/tools/lhb-stock-xray/" | relURL }}" class="tools-seo-card{{ if eq .RelPermalink "/tools/lhb-stock-xray/" }} current{{ end }}">
           <strong>🔬 个股五方龙虎榜</strong>
@@ -875,7 +881,7 @@
       <div class="side-card">
         <div class="side-title">
           <span>工具箱速览</span>
-          <span class="mono" style="font-size:11px; color:var(--down);">全量 · 7季</span>
+          <span class="mono" style="font-size:11px; color:var(--down);">全量 · 100季</span>
         </div>
         <div class="tools-side-stats" id="tools-side-stats">
           <div class="tools-side-row"><span>覆盖公募重仓股</span><strong class="mono" id="st-stocks">—</strong></div>
@@ -975,5 +981,5 @@
   </aside>
 </div>
 
-<script src="{{ "js/invest-tools-xray.js" | relURL }}?v=20261220v14" defer></script>
-<script src="{{ "js/invest-tools.js" | relURL }}?v=20261220v14" defer></script>
+<script src="{{ "js/invest-tools-xray.js" | relURL }}?v=20261220v15" defer></script>
+<script src="{{ "js/invest-tools.js" | relURL }}?v=20261220v15" defer></script>

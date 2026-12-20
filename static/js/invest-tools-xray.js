@@ -9,7 +9,8 @@
     lhbIdx: null,
     lhbShards: {},
     driftIdx: null,
-    driftPairs: null,
+    stockDict: null,
+    qTop10: {},
     driftShards: {},
     mgrMulti: null,
   };
@@ -21,13 +22,14 @@
     lhbSelected: "",
     lhbPage: 1,
     lhbSize: 25,
-    // Tool 7: Fund Drift & Manager Multi-Fund
+    // Tool 7: Full-History Fund Drift (100Q: 2001Q4-2026Q3) & Manager Multi-Fund
     driftMode: "fund", // fund | mgr
     driftFilter: "all", // all | steady | high_churn | big_shift
     driftQuery: "",
     driftSelected: "",
-    driftQFrom: 0,
-    driftQTo: -1, // resolved to last quarter index once quarters load
+    driftQFrom: -1, // resolved to 1-year ago (last - 4) once quarters load
+    driftQTo: -1,   // resolved to latest quarter once quarters load
+    driftMatWin: "8", // 8 | 12 | 20 | all
     driftPendingQ1: "",
     driftPendingQ2: "",
     driftPage: 1,
@@ -275,41 +277,59 @@
   // =========================================================================
   // TOOL 7: 7-Quarter Fund Turnover/Drift + Manager Multi-Fund Clone Audit
   // =========================================================================
-  function syncQuarterControls(qs) {
+  function resolveQuarterParam(qs, raw) {
+    if (!raw || !qs || !qs.length) return -1;
+    let i = qs.indexOf(raw);
+    if (i >= 0) return i;
+    // Backward compatibility for short '26Q2' -> '2026Q2'
+    if (/^\d{2}Q[1-4]$/.test(raw)) {
+      i = qs.indexOf("20" + raw);
+      if (i >= 0) return i;
+    }
+    return -1;
+  }
+
+  function syncQuarterControls(qs, qCounts) {
     if (!qs || qs.length < 2) return;
     const last = qs.length - 1;
     if (xState.driftPendingQ1) {
-      const i1 = qs.indexOf(xState.driftPendingQ1);
+      const i1 = resolveQuarterParam(qs, xState.driftPendingQ1);
       if (i1 >= 0) xState.driftQFrom = i1;
       xState.driftPendingQ1 = "";
     }
     if (xState.driftPendingQ2) {
-      const i2 = qs.indexOf(xState.driftPendingQ2);
+      const i2 = resolveQuarterParam(qs, xState.driftPendingQ2);
       if (i2 >= 0) xState.driftQTo = i2;
       xState.driftPendingQ2 = "";
     }
     if (xState.driftQTo < 0 || xState.driftQTo > last) xState.driftQTo = last;
-    if (xState.driftQFrom < 0 || xState.driftQFrom >= xState.driftQTo) {
+    if (xState.driftQFrom < 0) xState.driftQFrom = Math.max(0, last - 4); // default: 1 year YoY
+    if (xState.driftQFrom >= xState.driftQTo) {
       xState.driftQFrom = Math.max(0, xState.driftQTo - 1);
     }
 
     const selFrom = $("dr-q-from");
     const selTo = $("dr-q-to");
+    const cnts = qCounts || {};
     if (selFrom && selFrom.options.length !== qs.length) {
-      selFrom.innerHTML = qs.map((q, i) => `<option value="${i}">${q}</option>`).join("");
-    }
-    if (selTo && selTo.options.length !== qs.length) {
-      selTo.innerHTML = qs.map((q, i) => `<option value="${i}">${q}</option>`).join("");
+      // List newest-first in dropdown for fast picking across 100 quarters!
+      const revOpts = qs
+        .map((q, i) => ({ q, i, c: cnts[q] }))
+        .reverse()
+        .map(({ q, i, c }) => `<option value="${i}">${q}${c ? ` (${c}只)` : ""}</option>`)
+        .join("");
+      selFrom.innerHTML = revOpts;
+      if (selTo) selTo.innerHTML = revOpts;
     }
     if (selFrom) selFrom.value = String(xState.driftQFrom);
     if (selTo) selTo.value = String(xState.driftQTo);
 
-    // Sync active preset highlight
     const activePreset =
       xState.driftQTo === last && xState.driftQFrom === Math.max(0, last - 1) ? "1q"
-      : xState.driftQTo === last && xState.driftQFrom === Math.max(0, last - 2) ? "2q"
-      : xState.driftQTo === last && xState.driftQFrom === Math.max(0, last - 4) ? "4q"
-      : xState.driftQTo === last && xState.driftQFrom === 0 ? "all"
+      : xState.driftQTo === last && xState.driftQFrom === Math.max(0, last - 4) ? "1y"
+      : xState.driftQTo === last && xState.driftQFrom === Math.max(0, last - 12) ? "3y"
+      : xState.driftQTo === last && xState.driftQFrom === Math.max(0, last - 20) ? "5y"
+      : xState.driftQTo === last && xState.driftQFrom === Math.max(0, last - 40) ? "10y"
       : "";
     document.querySelectorAll("[data-dr-preset]").forEach((b) => {
       b.classList.toggle("active", b.dataset.drPreset === activePreset);
@@ -320,21 +340,29 @@
     const { fetchJson } = core();
     if (!xCache.driftIdx) {
       const tb = $("dr-list-tbody");
-      if (tb) tb.innerHTML = '<tr><td colspan="8" class="tools-empty">正在加载全市场主动权益基金 7 季度换手漂移数据...</td></tr>';
+      if (tb) tb.innerHTML = '<tr><td colspan="8" class="tools-empty">正在加载全市场主动权益基金 100 季度全历史索引...</td></tr>';
       xCache.driftIdx = await fetchJson("fund_drift_index.json");
       const badge = $("tab-badge-drift");
-      if (badge && xCache.driftIdx) badge.textContent = "两季对比";
+      if (badge && xCache.driftIdx) badge.textContent = `全历史${(xCache.driftIdx.quarters || []).length}季`;
     }
-    if (xCache.driftIdx) syncQuarterControls(xCache.driftIdx.quarters || []);
+    if (xCache.driftIdx) syncQuarterControls(xCache.driftIdx.quarters || [], xCache.driftIdx.q_counts);
     return xCache.driftIdx;
   }
 
-  async function ensureDriftPairs() {
+  async function ensureStockDict() {
     const { fetchJson } = core();
-    if (!xCache.driftPairs) {
-      xCache.driftPairs = await fetchJson("drift_pairs.json");
+    if (!xCache.stockDict) {
+      xCache.stockDict = await fetchJson("drift_stock_dict.json");
     }
-    return xCache.driftPairs;
+    return xCache.stockDict;
+  }
+
+  async function ensureQuarterTop10(qk) {
+    const { fetchJson } = core();
+    if (!xCache.qTop10[qk]) {
+      xCache.qTop10[qk] = await fetchJson(`q_top10/${encodeURIComponent(qk)}.json`);
+    }
+    return xCache.qTop10[qk];
   }
 
   async function ensureMgrMulti() {
@@ -362,7 +390,6 @@
   async function renderDriftFundList() {
     const idx = await ensureDriftIndex();
     if (!idx) return;
-    const pairsData = await ensureDriftPairs();
     const { esc, renderPager } = core();
 
     const qs = idx.quarters || [];
@@ -370,33 +397,70 @@
     const iTo = xState.driftQTo;
     const qFromLbl = qs[iFrom] || "起始";
     const qToLbl = qs[iTo] || "结束";
-    const pairKey = `${iFrom}-${iTo}`;
-    const pPos = pairsData && pairsData.pairs ? pairsData.pairs.indexOf(pairKey) : -1;
-    const pMap = (pairsData && pairsData.data) || {};
 
     if ($("dr-list-title")) $("dr-list-title").textContent = `主动权益基金「${qFromLbl} → ${qToLbl}」前后两季换仓漂移排行`;
-    if ($("dr-th-overlap")) $("dr-th-overlap").textContent = `${qFromLbl}→${qToLbl}重合`;
-    if ($("dr-th-replaced")) $("dr-th-replaced").textContent = `${qToLbl}新进`;
+    if ($("dr-th-overlap")) $("dr-th-overlap").innerHTML = `区间重合<br><span class="mono" style="font-size:10.5px;font-weight:500;">${esc(qFromLbl)}→${esc(qToLbl)}</span>`;
+    if ($("dr-th-replaced")) $("dr-th-replaced").innerHTML = `区间新进<br><span class="mono" style="font-size:10.5px;font-weight:500;">${esc(qToLbl)}</span>`;
+
+    const tbody = $("dr-list-tbody");
+    if (!xCache.qTop10[qFromLbl] || !xCache.qTop10[qToLbl]) {
+      tbody.innerHTML = `<tr><td colspan="8" class="tools-empty">正在按需加载 ${esc(qFromLbl)} 与 ${esc(qToLbl)} 季报持仓并实时计算全市场重合度...</td></tr>`;
+    }
+    const [mapFrom, mapTo] = await Promise.all([
+      ensureQuarterTop10(qFromLbl),
+      ensureQuarterTop10(qToLbl),
+    ]);
 
     const f = xState.driftFilter;
     const q = (xState.driftQuery || "").trim().toLowerCase();
+    const acMap = idx.ac_map || {};
+    const qMappedCode = acMap[q] || "";
+
     const enriched = [];
     for (const r of idx.funds || []) {
       const fc = r[0];
-      const pv = pPos >= 0 && pMap[fc] ? pMap[fc][pPos] : null;
-      if (!pv) continue; // fund didn't report both chosen quarters
-      const [ov, rep, kept] = pv;
+      const arrF = mapFrom[fc];
+      const arrT = mapTo[fc];
+      if (!arrF || !arrT || !arrF.length || !arrT.length) continue;
+
+      // Real-time exact two-quarter min-weight overlap + new/kept counts
+      let sumF = 0;
+      const mf = Object.create(null);
+      for (let i = 0; i < arrF.length; i++) {
+        const w = Number(arrF[i][1] || 0);
+        mf[arrF[i][0]] = w;
+        sumF += w;
+      }
+      let sumT = 0;
+      for (let i = 0; i < arrT.length; i++) sumT += Number(arrT[i][1] || 0);
+      if (sumF <= 0 || sumT <= 0) continue;
+
+      let ov = 0;
+      let kept = 0;
+      let rep = 0;
+      for (let i = 0; i < arrT.length; i++) {
+        const sym = arrT[i][0];
+        const wt = Number(arrT[i][1] || 0);
+        if (mf[sym] > 0) {
+          ov += Math.min(mf[sym] / sumF, wt / sumT) * 100.0;
+          kept += 1;
+        } else {
+          rep += 1;
+        }
+      }
+      ov = Math.round(ov * 10) / 10;
+
       if (f === "steady" && ov < 70) continue;
       if (f === "high_churn" && rep < 6) continue;
       if (f === "big_shift" && ov > 10) continue;
-      if (q && !`${r[0]} ${r[1]} ${r[2]} ${r[3]} ${r[8]}`.toLowerCase().includes(q)) continue;
+      if (q && !(qMappedCode && fc === qMappedCode) && !`${r[0]} ${r[1]} ${r[2]} ${r[3]} ${r[10]}`.toLowerCase().includes(q)) continue;
       enriched.push({ r, ov, rep, kept });
     }
 
     if (f === "steady") enriched.sort((a, b) => b.ov - a.ov || a.rep - b.rep);
     else if (f === "high_churn") enriched.sort((a, b) => b.rep - a.rep || a.ov - b.ov);
     else if (f === "big_shift") enriched.sort((a, b) => a.ov - b.ov || b.rep - a.rep);
-    else enriched.sort((a, b) => b.rep - a.rep || a.ov - b.ov || b.r[5] - a.r[5]);
+    else enriched.sort((a, b) => b.rep - a.rep || a.ov - b.ov || b.r[6] - a.r[6]);
 
     const total = enriched.length;
     const totalPages = Math.max(1, Math.ceil(total / xState.driftSize));
@@ -405,9 +469,8 @@
     const slice = enriched.slice(offset, offset + xState.driftSize);
 
     const hintEl = $("dr-list-count");
-    if (hintEl) hintEl.textContent = `${qFromLbl}→${qToLbl} 均披露持仓的匹配基金 ${total} 只（点击查看逐股换仓对比）`;
+    if (hintEl) hintEl.textContent = `${qFromLbl}→${qToLbl} 均在管且披露持仓的主动基共 ${total} 只（点击查全历史逐股对比）`;
 
-    const tbody = $("dr-list-tbody");
     if (!slice.length) {
       tbody.innerHTML = '<tr><td colspan="8" class="tools-empty">所选两季对比区间内未匹配到符合条件的主动权益基金</td></tr>';
       renderPager("dr-list-pager", 0, 1, xState.driftSize, () => {}, () => {});
@@ -416,21 +479,26 @@
 
     tbody.innerHTML = slice
       .map(({ r, ov, rep, kept }, i) => {
-        const [fc, fn, ft, mgr, qc, avgCh, spanOv, sticky, topInd, sc] = r;
+        const [fc, fn, ft, mgr, qc, qStart, avgCh7, avgChAll, sticky7, maxStr, topInd, sc] = r;
         const ovCls = ov <= 20 ? "up" : ov >= 70 ? "down" : "";
         const repCls = rep >= 6 ? "up" : rep <= 2 ? "down" : "";
+        const mgrHtml = (mgr || "—")
+          .split(/\s+/)
+          .filter(Boolean)
+          .map((m) => `<span style="white-space:nowrap;">${esc(m)}</span>`)
+          .join(" ");
         return `<tr data-dr-pick="${esc(fc)}">
           <td class="mono muted">${offset + i + 1}</td>
           <td>
-            <strong>${esc(fn)}</strong> <span class="mono muted" style="font-size:12px;">${esc(fc)}</span>
+            <div><strong>${esc(fn)}</strong> <span class="mono muted" style="font-size:11.5px;white-space:nowrap;">${esc(fc)}</span></div>
             <div style="font-size:11.5px;color:var(--ink-muted);margin-top:2px;">${esc(ft)} · 主配 ${esc(topInd)}</div>
           </td>
-          <td>${esc(mgr || "—")}</td>
-          <td class="num mono ${ovCls}"><strong>${ov.toFixed(1)}%</strong></td>
-          <td class="num mono ${repCls}"><strong>新进 ${rep} / 留 ${kept}</strong></td>
-          <td class="num mono">${avgCh.toFixed(1)}%</td>
-          <td class="num mono">${sticky} 只</td>
-          <td>${styleBadge(sc)}</td>
+          <td style="line-height:1.45;">${mgrHtml}</td>
+          <td class="num mono ${ovCls}" style="padding-right:16px;"><strong>${ov.toFixed(1)}%</strong></td>
+          <td class="num mono" style="white-space:nowrap;"><strong class="${repCls}">新进 ${rep}</strong> <span class="muted" style="font-size:11.5px;">/ 留 ${kept}</span></td>
+          <td class="num mono" style="white-space:nowrap;"><strong>${qc}季</strong><div style="font-size:11px;color:var(--ink-muted);">自${esc(qStart)}</div></td>
+          <td class="num mono">${avgCh7.toFixed(1)}%</td>
+          <td style="white-space:nowrap;">${styleBadge(sc)}</td>
         </tr>`;
       })
       .join("");
@@ -462,18 +530,20 @@
     await selectDriftFund(fc, { skipTrack: true });
   }
 
-  async function selectDriftFund(fc, opts) {
+  async function selectDriftFund(rawFc, opts) {
     const idx = await ensureDriftIndex();
-    if (!idx || !fc) return;
+    if (!idx || !rawFc) return;
     const { fetchJson, esc, showToast, trackToolUse, updateUrl, switchTab, selectStock, openOverlapWithFunds } = core();
 
+    const fc = (idx.ac_map && idx.ac_map[rawFc]) || rawFc;
     const sid = fc.length >= 2 && /^\d{2}$/.test(fc.slice(-2)) ? fc.slice(-2) : "00";
-    if (!xCache.driftShards[sid]) {
-      xCache.driftShards[sid] = await fetchJson(`drift_shards/drift_${sid}.json`);
-    }
-    const d = xCache.driftShards[sid][fc];
+    const [shardObj, sdict] = await Promise.all([
+      xCache.driftShards[sid] ? Promise.resolve(xCache.driftShards[sid]) : fetchJson(`drift_shards/drift_${sid}.json`).then((o) => { xCache.driftShards[sid] = o; return o; }),
+      ensureStockDict(),
+    ]);
+    const d = shardObj[fc];
     if (!d) {
-      showToast(`基金 ${fc} 暂无连续多季度主动权益重仓数据`);
+      showToast(`基金 ${rawFc} 暂无主动权益历史季报重仓数据`);
       return;
     }
 
@@ -485,36 +555,42 @@
     $("dr-detail-box").hidden = false;
     $("dr-clear-btn").hidden = false;
 
-    const qs = idx.quarters || [];
-    const iFrom = xState.driftQFrom;
-    const iTo = xState.driftQTo;
-    const qFromLbl = qs[iFrom] || "起始";
-    const qToLbl = qs[iTo] || "结束";
+    const globalQs = idx.quarters || [];
+    const qFromLbl = globalQs[xState.driftQFrom] || "起始";
+    const qToLbl = globalQs[xState.driftQTo] || "结束";
+
+    const fQs = d.qs || [];
+    const fFromIdx = fQs.indexOf(qFromLbl);
+    const fToIdx = fQs.indexOf(qToLbl);
 
     $("dr-d-title").textContent = d.n;
     $("dr-d-code").textContent = d.c;
     $("dr-d-type").textContent = d.t;
     $("dr-d-style").innerHTML = styleBadge(d.sc);
-    $("dr-d-meta").textContent = `基金经理：${d.m || "—"} · 覆盖 ${d.qc} 个季报期 · 最新主配行业：${d.ind}`;
+    $("dr-d-meta").textContent = `基金经理：${d.m || "—"} · 完整历史 ${d.qc} 个季度（${fQs[0] || ""} ～ ${fQs[fQs.length - 1] || ""}） · 最新主配：${d.ind}`;
     $("dr-d-em").href = `https://fund.eastmoney.com/${encodeURIComponent(d.c)}.html`;
 
     const jumpOv = $("dr-d-jump-ov");
-    if (jumpOv) {
-      jumpOv.onclick = () => openOverlapWithFunds([d.c]);
-    }
+    if (jumpOv) jumpOv.onclick = () => openOverlapWithFunds([d.c]);
 
-    // Compute exact two-quarter diff from lossless shard matrix
-    const mat = d.mat || [];
+    // Decode sparse holdings for exact two-quarter diff
+    const sparseH = d.h || [];
     let sumFrom = 0;
     let sumTo = 0;
     const diffRows = [];
-    for (const row of mat) {
-      const [sym, snm, sind, cnt, vals] = row;
-      const vf = Number(vals[iFrom] || 0);
-      const vt = Number(vals[iTo] || 0);
+    for (const item of sparseH) {
+      const [sym, qcnt, maxStr, flat] = item;
+      let vf = 0;
+      let vt = 0;
+      for (let k = 0; k < flat.length; k += 2) {
+        const qi = flat[k];
+        if (qi === fFromIdx) vf = Number(flat[k + 1] || 0);
+        if (qi === fToIdx) vt = Number(flat[k + 1] || 0);
+      }
       sumFrom += vf;
       sumTo += vt;
       if (vf > 0 || vt > 0) {
+        const meta = (sdict && sdict[sym]) || [sym, "其他"];
         const delta = vt - vf;
         let status = "flat";
         let order = 3;
@@ -522,11 +598,11 @@
         else if (vf > 0 && vt === 0) { status = "exit"; order = 4; }
         else if (delta > 0.05) { status = "add"; order = 2; }
         else if (delta < -0.05) { status = "cut"; order = 2; }
-        diffRows.push({ sym, snm, sind, vf, vt, delta, status, order });
+        diffRows.push({ sym, snm: meta[0], sind: meta[1], vf, vt, delta, status, order });
       }
     }
 
-    const hasBoth = sumFrom > 0 && sumTo > 0;
+    const hasBoth = fFromIdx >= 0 && fToIdx >= 0 && sumFrom > 0 && sumTo > 0;
     let pairOv = 0;
     let newCnt = 0;
     let exitCnt = 0;
@@ -536,49 +612,63 @@
         if (x.vf > 0 && x.vt > 0) {
           pairOv += Math.min(x.vf / sumFrom, x.vt / sumTo) * 100.0;
           keptCnt += 1;
-        } else if (x.status === "new") {
-          newCnt += 1;
-        } else if (x.status === "exit") {
-          exitCnt += 1;
-        }
+        } else if (x.status === "new") newCnt += 1;
+        else if (x.status === "exit") exitCnt += 1;
       }
     }
 
     $("dr-d-kpis").innerHTML = `
       <div class="tools-kpi-box">
         <span class="tools-kpi-lbl">${esc(qFromLbl)} → ${esc(qToLbl)} 持仓重合度</span>
-        <strong class="tools-kpi-val mono ${hasBoth ? (pairOv <= 20 ? "up" : pairOv >= 70 ? "down" : "") : ""}">${hasBoth ? pairOv.toFixed(1) + "%" : "当期缺失"}</strong>
+        <strong class="tools-kpi-val mono ${hasBoth ? (pairOv <= 20 ? "up" : pairOv >= 70 ? "down" : "") : ""}">${hasBoth ? pairOv.toFixed(1) + "%" : "区间未覆盖"}</strong>
         <span class="tools-kpi-sub">两季前十大加权持仓重合比例</span>
       </div>
       <div class="tools-kpi-box">
         <span class="tools-kpi-lbl">${esc(qToLbl)} 新进 / 退出前十</span>
         <strong class="tools-kpi-val mono">${hasBoth ? `新进 ${newCnt} / 退 ${exitCnt}` : "—"}</strong>
-        <span class="tools-kpi-sub">较 ${esc(qFromLbl)} 更换的前十大股票数</span>
+        <span class="tools-kpi-sub">较 ${esc(qFromLbl)} 更换的前十大股数</span>
       </div>
       <div class="tools-kpi-box">
-        <span class="tools-kpi-lbl">两季共同留存股</span>
-        <strong class="tools-kpi-val mono">${hasBoth ? keptCnt + " 只" : "—"}</strong>
-        <span class="tools-kpi-sub">全 7 季铁杆压舱股：${d.st} 只</span>
+        <span class="tools-kpi-lbl">两季留存 / 历史最长连持</span>
+        <strong class="tools-kpi-val mono">${hasBoth ? `${keptCnt}只` : "—"} / ${d.ms || 1}季</strong>
+        <span class="tools-kpi-sub">近7季全期压舱：${d.st}只 · 历史共${d.qc}季</span>
       </div>
       <div class="tools-kpi-box">
-        <span class="tools-kpi-lbl">全 7 季季均换手率</span>
+        <span class="tools-kpi-lbl">近 7 季 / 历史季均换手</span>
         <strong class="tools-kpi-val mono ${d.ch > 60 ? "up" : d.ch <= 20 ? "down" : ""}">${d.ch.toFixed(1)}%</strong>
-        <span class="tools-kpi-sub">每季平均替换前十比例</span>
+        <span class="tools-kpi-sub">成立以来全历史季均：${Number(d.cha != null ? d.cha : d.ch).toFixed(1)}%</span>
       </div>
     `;
 
-    // Render Two-Quarter Stock-by-Stock Diff Table
     $("dr-diff-title").textContent = `${qFromLbl} → ${qToLbl} 前十大重仓逐股变动对比`;
     $("dr-diff-th-from").textContent = `${qFromLbl} 占比`;
     $("dr-diff-th-to").textContent = `${qToLbl} 占比`;
     $("dr-diff-hint").textContent = hasBoth
       ? `新进 ${newCnt} 只 · 保留 ${keptCnt} 只 · 退出 ${exitCnt} 只（点击股票查公募重仓）`
-      : `该基金在 ${sumFrom <= 0 ? qFromLbl : qToLbl} 未披露前十大股票持仓，请切换其他对比季度`;
+      : `该基金历史覆盖 ${fQs[0]} ～ ${fQs[fQs.length - 1]}`;
 
     diffRows.sort((a, b) => a.order - b.order || b.vt - a.vt || b.vf - a.vf);
     const diffTbody = $("dr-diff-tbody");
     if (!hasBoth || !diffRows.length) {
-      diffTbody.innerHTML = `<tr><td colspan="5" class="tools-empty">该基金在 ${esc(qFromLbl)} 或 ${esc(qToLbl)} 暂无完整前十大持仓记录，请在上方切换对比季度</td></tr>`;
+      const firstQ = fQs[0] || "";
+      const lastQ = fQs[fQs.length - 1] || "";
+      diffTbody.innerHTML = `<tr><td colspan="5" class="tools-empty">
+        该基金在 ${esc(fFromIdx < 0 ? qFromLbl : qToLbl)} 尚未成立或未披露前十大持仓（有效区间 ${esc(firstQ)} ～ ${esc(lastQ)}）。
+        ${firstQ && lastQ && firstQ !== lastQ ? `<button type="button" class="tools-mini-btn" id="dr-snap-inception" style="margin-left:8px;">一键对比 ${esc(firstQ)} → ${esc(lastQ)}</button>` : ""}
+      </td></tr>`;
+      const snapBtn = $("dr-snap-inception");
+      if (snapBtn) {
+        snapBtn.addEventListener("click", () => {
+          const gi1 = globalQs.indexOf(firstQ);
+          const gi2 = globalQs.indexOf(lastQ);
+          if (gi1 >= 0 && gi2 > gi1) {
+            xState.driftQFrom = gi1;
+            xState.driftQTo = gi2;
+            syncQuarterControls(globalQs, idx.q_counts);
+            renderSelectedDriftFund();
+          }
+        });
+      }
     } else {
       diffTbody.innerHTML = diffRows
         .map((x) => {
@@ -605,35 +695,83 @@
         .join("");
     }
 
-    // Render 7-quarter stock retention heatmap matrix (highlighting iFrom & iTo!)
+    // Build retention heatmap matrix according to selected window (8 / 12 / 20 / all)
+    const win = xState.driftMatWin || "8";
+    let showIndices = [];
+    if (win === "all") {
+      for (let i = 0; i < fQs.length; i++) showIndices.push(i);
+    } else {
+      const nWin = Number(win) || 8;
+      const startI = Math.max(0, fQs.length - nWin);
+      const setI = new Set();
+      for (let i = startI; i < fQs.length; i++) setI.add(i);
+      if (fFromIdx >= 0) setI.add(fFromIdx);
+      if (fToIdx >= 0) setI.add(fToIdx);
+      showIndices = Array.from(setI).sort((a, b) => a - b);
+    }
+
+    document.querySelectorAll("[data-dr-matwin]").forEach((b) => {
+      b.classList.toggle("active", b.dataset.drMatwin === win);
+    });
+    if ($("dr-mat-title")) {
+      $("dr-mat-title").textContent = `历史多季度前十大重仓留存热力矩阵（展示 ${showIndices.length}/${fQs.length} 季 · 已高亮对比两季）`;
+    }
+
     $("dr-mat-thead").innerHTML = `<tr>
-      <th>重仓股票 / 行业</th>
-      <th class="num" style="width:68px;">在榜季数</th>
-      ${qs.map((q, qi) => `<th class="num mono${qi === iFrom || qi === iTo ? " dr-col-hi" : ""}">${esc(q)}</th>`).join("")}
+      <th class="dr-sticky-col" style="min-width:190px;">重仓股票 / 行业</th>
+      <th class="num" style="width:74px;">历史在榜</th>
+      ${showIndices.map((qi) => `<th class="num mono${qi === fFromIdx || qi === fToIdx ? " dr-col-hi" : ""}">${esc(fQs[qi])}</th>`).join("")}
     </tr>`;
 
-    $("dr-mat-tbody").innerHTML = mat
-      .map((row) => {
-        const [sym, snm, sind, cnt, vals] = row;
-        const cells = vals
-          .map((v, qi) => {
-            const hi = qi === iFrom || qi === iTo ? " dr-cell-hi" : "";
+    const showSet = new Set(showIndices);
+    const matRows = [];
+    for (const item of sparseH) {
+      const [sym, qcnt, maxStr, flat] = item;
+      const qValMap = Object.create(null);
+      let visibleHits = 0;
+      for (let k = 0; k < flat.length; k += 2) {
+        const qi = flat[k];
+        if (showSet.has(qi)) {
+          qValMap[qi] = Number(flat[k + 1] || 0);
+          visibleHits += 1;
+        }
+      }
+      if (visibleHits === 0) continue;
+      matRows.push({ sym, qcnt, maxStr, visibleHits, qValMap });
+    }
+    matRows.sort((a, b) => b.visibleHits - a.visibleHits || b.qcnt - a.qcnt || a.sym.localeCompare(b.sym));
+    const matLimit = win === "all" ? 45 : 28;
+
+    $("dr-mat-tbody").innerHTML = matRows
+      .slice(0, matLimit)
+      .map((m) => {
+        const meta = (sdict && sdict[m.sym]) || [m.sym, "其他"];
+        const cells = showIndices
+          .map((qi) => {
+            const hi = qi === fFromIdx || qi === fToIdx ? " dr-cell-hi" : "";
+            const v = m.qValMap[qi] || 0;
             if (!v || v <= 0) return `<td class="num mono muted heat-0${hi}">—</td>`;
             const lvl = v >= 7 ? "heat-4" : v >= 4.5 ? "heat-3" : v >= 2.5 ? "heat-2" : "heat-1";
-            return `<td class="num mono ${lvl}${hi}"><strong>${Number(v).toFixed(1)}%</strong></td>`;
+            return `<td class="num mono ${lvl}${hi}"><strong>${v.toFixed(1)}%</strong></td>`;
           })
           .join("");
         return `<tr>
-          <td>
-            <button type="button" class="tools-inline-link" data-dr-stock="${esc(sym)}">${esc(snm)}</button>
-            <span class="mono muted" style="font-size:11.5px;">${esc(sym)}</span>
-            <span class="tools-pill-sm">${esc(sind)}</span>
+          <td class="dr-sticky-col">
+            <button type="button" class="tools-inline-link" data-dr-stock="${esc(m.sym)}">${esc(meta[0])}</button>
+            <span class="mono muted" style="font-size:11.5px;">${esc(m.sym)}</span>
+            <span class="tools-pill-sm" title="${esc(meta[1])}">${esc(meta[1])}</span>
           </td>
-          <td class="num mono"><strong>${cnt}/${d.qc}</strong></td>
+          <td class="num mono" title="最长连续重仓 ${m.maxStr} 季"><strong>${m.qcnt}季</strong></td>
           ${cells}
         </tr>`;
       })
       .join("");
+
+    // Scroll heatmap to right edge when >8 columns so latest quarter (2026Q3) is immediately visible
+    const matWrap = $("dr-mat-wrap");
+    if (matWrap && showIndices.length > 8) {
+      requestAnimationFrame(() => { matWrap.scrollLeft = matWrap.scrollWidth; });
+    }
 
     document.querySelectorAll("#dr-diff-tbody [data-dr-stock], #dr-mat-tbody [data-dr-stock]").forEach((btn) => {
       btn.addEventListener("click", async () => {
@@ -872,7 +1010,7 @@
       xState.driftQFrom = f;
       xState.driftQTo = t;
       xState.driftPage = 1;
-      syncQuarterControls(qs);
+      syncQuarterControls(qs, idx.q_counts);
       if (xState.driftSelected) await renderSelectedDriftFund();
       else {
         await renderDriftFundList();
@@ -904,10 +1042,18 @@
         const last = (idx.quarters || []).length - 1;
         const p = btn.dataset.drPreset;
         if (p === "1q") await applyQuarterPair(Math.max(0, last - 1), last);
-        else if (p === "2q") await applyQuarterPair(Math.max(0, last - 2), last);
-        else if (p === "4q") await applyQuarterPair(Math.max(0, last - 4), last);
+        else if (p === "1y") await applyQuarterPair(Math.max(0, last - 4), last);
+        else if (p === "3y") await applyQuarterPair(Math.max(0, last - 12), last);
+        else if (p === "5y") await applyQuarterPair(Math.max(0, last - 20), last);
+        else if (p === "10y") await applyQuarterPair(Math.max(0, last - 40), last);
         else await applyQuarterPair(0, last);
         core().trackToolUse("drift");
+      });
+    });
+    document.querySelectorAll("[data-dr-matwin]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        xState.driftMatWin = btn.dataset.drMatwin;
+        if (xState.driftSelected) renderSelectedDriftFund();
       });
     });
 
@@ -964,7 +1110,8 @@
           if (xState.driftSelected) u.searchParams.set("fund", xState.driftSelected);
           const qs = (xCache.driftIdx && xCache.driftIdx.quarters) || [];
           const last = qs.length - 1;
-          if (qs.length >= 2 && !(xState.driftQFrom === 0 && xState.driftQTo === last)) {
+          const defFrom = Math.max(0, last - 4);
+          if (qs.length >= 2 && !(xState.driftQFrom === defFrom && xState.driftQTo === last)) {
             u.searchParams.set("q1", qs[xState.driftQFrom]);
             u.searchParams.set("q2", qs[xState.driftQTo]);
           }

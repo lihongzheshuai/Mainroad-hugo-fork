@@ -2,7 +2,7 @@
 
 > 基于 100% 公开免费数据的 A 股龙虎榜、公募重仓基金双向反查、多基金撞车检测、个股 99 分位极值预警与期货跨市场投研复盘平台。客观统计，不预测涨跌，不构成投资建议。
 
-- 最新同步时间：2026-12-20 20:05 (CST, UTC+8)
+- 最新同步时间：2026-12-20 22:38 (CST, UTC+8)
 - 当前数据规模：覆盖 3121 只公募重仓 A 股、13491 只活跃公募基金（连续 7 季度持仓）、54 家一线游资（近 30 交易日，最新 2026-12-18）、578 只机构专用龙虎榜标的。
 - 网站地图：https://invest.coderli.com/sitemap.xml
 - RSS 订阅：https://invest.coderli.com/index.xml
@@ -14,7 +14,7 @@
 - [查股票 · 公募重仓反查与连续加仓榜](https://invest.coderli.com/tools/stock-holdings/): 输入 A 股代码/名称查全量重仓公募基金、7 季度筹码趋势、连续多季加仓榜与单季增减仓排行
 - [查基金 / 基金经理前十大重仓股](https://invest.coderli.com/tools/fund-holdings/): 按基金代码/简称/经理查 1.3 万只基金最新前十大重仓股与环比调仓变动
 - [多基金持仓撞车 / 重合度检测器](https://invest.coderli.com/tools/fund-overlap/): 支持 2–6 只基金两两重仓重合率矩阵与等权穿透合并，排查伪分散风险
-- [基金 7 季度换手漂移 & 经理一拖多体检仪](https://invest.coderli.com/tools/fund-drift/): 103 万行 7 季度季报计算季均前十换手率、25Q1–26Q3 留存热力图与 621 位主动权益经理一拖多重合度体检
+- [基金全历史换仓漂移 & 经理一拖多体检仪](https://invest.coderli.com/tools/fund-drift/): 覆盖 2001Q4–2026Q3 完整 100 季度 203 万行持仓，支持任意前后两季换仓对比、历史留存热力图与 619 位主动权益经理一拖多重合度体检
 - [个股龙虎榜全年五方资金解剖器](https://invest.coderli.com/tools/lhb-stock-xray/): 覆盖全年 187+ 交易日 3,229 只登榜股，拆解机构专用/北向/游资/量化外资/拉萨散户天团五方累计净额与逐日博弈时间轴
 - [顶级游资 & 机构专用席位龙虎榜雷达](https://invest.coderli.com/tools/youzi-radar/): 追踪近 5/15/30 日 54 家知名游资、12 个量化外资通道、拉萨散户天团与机构专用席位，严分「该席位净额」与「该股总净额」
 - [全 A 收盘温度计与 99 分位异动榜](https://invest.coderli.com/tools/market-thermometer/): 全市场涨跌中位数、两市成交额与成交额/换手率/振幅 99 分位 Top 100 异动股
