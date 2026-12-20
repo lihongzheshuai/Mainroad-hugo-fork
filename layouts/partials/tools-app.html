@@ -555,20 +555,36 @@
           <div class="tools-search-row">
             <div class="tools-input-wrap">
               <input id="dr-search-input" class="tools-input" type="search" autocomplete="off"
-                     placeholder="输入主动权益基金代码、名称或经理检索 7 季度换手与漂移（如 张坤、葛兰、000531、消费）..."
+                     placeholder="输入主动权益基金代码、名称或经理检索换手与两季对比（如 张坤、葛兰、000531、消费）..."
                      aria-label="搜索主动权益基金">
             </div>
             <button id="dr-clear-btn" type="button" class="tools-btn-ghost" hidden>返回全市场体检榜</button>
           </div>
 
-          <div class="tools-subtabs" style="margin-top:10px;">
-            <button type="button" class="pill-btn active" data-dr-filter="all">全部主动权益基</button>
-            <button type="button" class="pill-btn" data-dr-filter="steady">💎 铁杆坚守派 (换手≤20%)</button>
-            <button type="button" class="pill-btn" data-dr-filter="high_churn">⚡ 高频大换血 (换手&gt;60%)</button>
-            <button type="button" class="pill-btn" data-dr-filter="big_shift">🔀 7季全仓大迁移 (首尾重合≤10%)</button>
+          <!-- Two-Quarter Custom Comparison Bar (works for both Full List & Single Fund Detail) -->
+          <div class="dr-qbar">
+            <div class="dr-qbar-selects">
+              <span class="dr-qbar-lbl">📅 对比区间：</span>
+              <select id="dr-q-from" class="tools-select dr-q-sel" aria-label="起始季度"></select>
+              <span class="mono muted" style="font-weight:700;">→</span>
+              <select id="dr-q-to" class="tools-select dr-q-sel" aria-label="结束季度"></select>
+            </div>
+            <div class="dr-qbar-presets">
+              <button type="button" class="pill-btn" data-dr-preset="1q">近1季 (26Q2→26Q3)</button>
+              <button type="button" class="pill-btn" data-dr-preset="2q">近半年 (26Q1→26Q3)</button>
+              <button type="button" class="pill-btn" data-dr-preset="4q">近1年 (25Q3→26Q3)</button>
+              <button type="button" class="pill-btn active" data-dr-preset="all">全7季 (25Q1→26Q3)</button>
+            </div>
           </div>
 
-          <!-- Selected fund 7Q heatmap detail -->
+          <div class="tools-subtabs" style="margin-top:10px;">
+            <button type="button" class="pill-btn active" data-dr-filter="all">全部主动权益基</button>
+            <button type="button" class="pill-btn" data-dr-filter="steady">💎 区间坚守 (重合≥70%)</button>
+            <button type="button" class="pill-btn" data-dr-filter="high_churn">⚡ 区间大换仓 (新进≥6只)</button>
+            <button type="button" class="pill-btn" data-dr-filter="big_shift">🔀 彻底大迁移 (重合≤10%)</button>
+          </div>
+
+          <!-- Selected fund 2-Quarter Diff + 7Q Heatmap detail -->
           <div id="dr-detail-box" hidden style="margin-top:14px;">
             <div class="tools-detail-head">
               <div>
@@ -590,7 +606,26 @@
             <div id="dr-d-kpis" class="tools-kpi-grid" style="margin-top:12px;"></div>
 
             <div class="tools-section-head" style="margin-top:16px;">
-              <h2 class="tools-h2">连续 7 个季度前十大重仓留存热力矩阵（点击股票反查公募重仓）</h2>
+              <h2 id="dr-diff-title" class="tools-h2">前后两季前十大重仓逐股变动对比</h2>
+              <span id="dr-diff-hint" class="mono tools-hint"></span>
+            </div>
+            <div class="tools-table-wrap">
+              <table class="tools-table">
+                <thead>
+                  <tr>
+                    <th>重仓股票 / 行业</th>
+                    <th class="num mono" id="dr-diff-th-from">起始季</th>
+                    <th class="num mono" id="dr-diff-th-to">结束季</th>
+                    <th class="num">仓位变动</th>
+                    <th>变动状态</th>
+                  </tr>
+                </thead>
+                <tbody id="dr-diff-tbody"></tbody>
+              </table>
+            </div>
+
+            <div class="tools-section-head" style="margin-top:18px;">
+              <h2 class="tools-h2">连续 7 个季度前十大重仓留存热力矩阵（已高亮当前对比两季）</h2>
               <span class="mono tools-hint">颜色越深代表当季持仓占比越高</span>
             </div>
             <div class="tools-table-wrap">
@@ -604,7 +639,7 @@
           <!-- Active funds ranking list -->
           <div id="dr-list-box" style="margin-top:14px;">
             <div class="tools-section-head">
-              <h2 class="tools-h2">主动权益基金 7 季度调仓稳定性与漂移排行</h2>
+              <h2 id="dr-list-title" class="tools-h2">主动权益基金调仓稳定性与两季漂移排行</h2>
               <span id="dr-list-count" class="mono tools-hint"></span>
             </div>
             <div class="tools-table-wrap">
@@ -614,9 +649,9 @@
                     <th style="width:44px;">#</th>
                     <th>基金名称 / 类型</th>
                     <th>基金经理</th>
-                    <th class="num">报告期</th>
-                    <th class="num">季均换手</th>
-                    <th class="num">首尾重合</th>
+                    <th class="num" id="dr-th-overlap">区间重合度</th>
+                    <th class="num" id="dr-th-replaced">区间新进</th>
+                    <th class="num">7季季均换手</th>
                     <th class="num">全期压舱</th>
                     <th>风格画像</th>
                   </tr>
@@ -791,7 +826,7 @@
         </a>
         <a href="{{ "/tools/fund-drift/" | relURL }}" class="tools-seo-card{{ if eq .RelPermalink "/tools/fund-drift/" }} current{{ end }}">
           <strong>🧬 基金漂移 &amp; 一拖多</strong>
-          <span>7 季度换手热力图与 621 位经理克隆基体检</span>
+          <span>任意两季对比、7 季热力图与 619 位经理体检</span>
         </a>
         <a href="{{ "/tools/lhb-stock-xray/" | relURL }}" class="tools-seo-card{{ if eq .RelPermalink "/tools/lhb-stock-xray/" }} current{{ end }}">
           <strong>🔬 个股五方龙虎榜</strong>
@@ -940,5 +975,5 @@
   </aside>
 </div>
 
-<script src="{{ "js/invest-tools-xray.js" | relURL }}?v=20261220v13" defer></script>
-<script src="{{ "js/invest-tools.js" | relURL }}?v=20261220v13" defer></script>
+<script src="{{ "js/invest-tools-xray.js" | relURL }}?v=20261220v14" defer></script>
+<script src="{{ "js/invest-tools.js" | relURL }}?v=20261220v14" defer></script>

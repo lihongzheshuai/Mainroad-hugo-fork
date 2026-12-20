@@ -139,7 +139,7 @@
     } else {
       u.searchParams.set("tab", state.tab);
     }
-    ["code", "fund", "mgr", "name", "funds", "mode"].forEach((k) => u.searchParams.delete(k));
+    ["code", "fund", "mgr", "name", "funds", "mode", "q1", "q2"].forEach((k) => u.searchParams.delete(k));
     if (state.tab === "fund" && state.selectedCode) {
       u.searchParams.set("code", state.selectedCode);
     } else if (state.tab === "fhold" && state.selectedFundCode) {
@@ -1860,6 +1860,9 @@
       if (code) await window.__investToolsXray.selectLhbStock(code);
     } else if (tab === "drift" && window.__investToolsXray) {
       if (mode === "mgr") window.__investToolsXray.setDriftMode("mgr");
+      const q1 = params.get("q1");
+      const q2 = params.get("q2");
+      if (q1 || q2) window.__investToolsXray.setDriftQuarters(q1, q2);
       await switchTab("drift", { skipUrl: true });
       if (fund) await window.__investToolsXray.selectDriftFund(fund);
     } else if (fund || mgr || tab === "fhold") {
