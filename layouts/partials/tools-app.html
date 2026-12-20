@@ -75,6 +75,14 @@
           <span>🔍 基金撞车检测</span>
           <span class="tools-tab-tag mono">重合度</span>
         </button>
+        <button type="button" class="tools-tab{{ if eq $defaultTab "drift" }} active{{ end }}" data-tab="drift" role="tab" aria-selected="{{ if eq $defaultTab "drift" }}true{{ else }}false{{ end }}">
+          <span>🧬 基金漂移/一拖多</span>
+          <span class="tools-tab-tag mono" id="tab-badge-drift">7季体检</span>
+        </button>
+        <button type="button" class="tools-tab{{ if eq $defaultTab "lhbstock" }} active{{ end }}" data-tab="lhbstock" role="tab" aria-selected="{{ if eq $defaultTab "lhbstock" }}true{{ else }}false{{ end }}">
+          <span>🔬 个股五方龙虎榜</span>
+          <span class="tools-tab-tag mono" id="tab-badge-lhbstock">全年187日</span>
+        </button>
         <button type="button" class="tools-tab{{ if eq $defaultTab "youzi" }} active{{ end }}" data-tab="youzi" role="tab" aria-selected="{{ if eq $defaultTab "youzi" }}true{{ else }}false{{ end }}">
           <span>🐉 游资 &amp; 机构榜</span>
           <span class="tools-tab-tag mono" id="tab-badge-youzi">近30日</span>
@@ -534,14 +542,238 @@
       </div>
     </section>
 
+    <!-- ===================== TAB 6: 7-QUARTER FUND DRIFT & MANAGER MULTI-FUND CLONE AUDIT ===================== -->
+    <section id="panel-drift" class="tools-panel{{ if eq $defaultTab "drift" }} active{{ end }}" role="tabpanel"{{ if ne $defaultTab "drift" }} hidden{{ end }}>
+      <div class="tools-card">
+        <div class="tools-subtabs" style="margin-top:0;margin-bottom:12px;">
+          <button type="button" class="pill-btn active" data-drift-mode="fund">🧬 基金 7 季度换手 &amp; 漂移体检</button>
+          <button type="button" class="pill-btn" data-drift-mode="mgr">👥 基金经理「一拖多」克隆基体检</button>
+        </div>
+
+        <!-- Sub-view A: Fund 7Q Turnover / Drift -->
+        <div id="drift-fund-wrap">
+          <div class="tools-search-row">
+            <div class="tools-input-wrap">
+              <input id="dr-search-input" class="tools-input" type="search" autocomplete="off"
+                     placeholder="输入主动权益基金代码、名称或经理检索 7 季度换手与漂移（如 张坤、葛兰、000531、消费）..."
+                     aria-label="搜索主动权益基金">
+            </div>
+            <button id="dr-clear-btn" type="button" class="tools-btn-ghost" hidden>返回全市场体检榜</button>
+          </div>
+
+          <div class="tools-subtabs" style="margin-top:10px;">
+            <button type="button" class="pill-btn active" data-dr-filter="all">全部主动权益基</button>
+            <button type="button" class="pill-btn" data-dr-filter="steady">💎 铁杆坚守派 (换手≤20%)</button>
+            <button type="button" class="pill-btn" data-dr-filter="high_churn">⚡ 高频大换血 (换手&gt;60%)</button>
+            <button type="button" class="pill-btn" data-dr-filter="big_shift">🔀 7季全仓大迁移 (首尾重合≤10%)</button>
+          </div>
+
+          <!-- Selected fund 7Q heatmap detail -->
+          <div id="dr-detail-box" hidden style="margin-top:14px;">
+            <div class="tools-detail-head">
+              <div>
+                <div class="tools-detail-title-row">
+                  <h2 id="dr-d-title" class="tools-detail-h2">—</h2>
+                  <span id="dr-d-code" class="tools-pill mono">—</span>
+                  <span id="dr-d-type" class="tools-pill">—</span>
+                  <span id="dr-d-style"></span>
+                </div>
+                <div id="dr-d-meta" class="tools-detail-note mono">—</div>
+              </div>
+              <div class="tools-detail-actions">
+                <button id="dr-d-jump-ov" type="button" class="tools-btn-ghost">+ 加入撞车检测</button>
+                <a id="dr-d-em" class="tools-btn-soft" href="#" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">天天基金详情 ↗</a>
+                <button id="dr-d-copy" type="button" class="tools-btn-ghost">复制链接</button>
+              </div>
+            </div>
+
+            <div id="dr-d-kpis" class="tools-kpi-grid" style="margin-top:12px;"></div>
+
+            <div class="tools-section-head" style="margin-top:16px;">
+              <h2 class="tools-h2">连续 7 个季度前十大重仓留存热力矩阵（点击股票反查公募重仓）</h2>
+              <span class="mono tools-hint">颜色越深代表当季持仓占比越高</span>
+            </div>
+            <div class="tools-table-wrap">
+              <table class="tools-table">
+                <thead id="dr-mat-thead"></thead>
+                <tbody id="dr-mat-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Active funds ranking list -->
+          <div id="dr-list-box" style="margin-top:14px;">
+            <div class="tools-section-head">
+              <h2 class="tools-h2">主动权益基金 7 季度调仓稳定性与漂移排行</h2>
+              <span id="dr-list-count" class="mono tools-hint"></span>
+            </div>
+            <div class="tools-table-wrap">
+              <table class="tools-table tools-table-clickable">
+                <thead>
+                  <tr>
+                    <th style="width:44px;">#</th>
+                    <th>基金名称 / 类型</th>
+                    <th>基金经理</th>
+                    <th class="num">报告期</th>
+                    <th class="num">季均换手</th>
+                    <th class="num">首尾重合</th>
+                    <th class="num">全期压舱</th>
+                    <th>风格画像</th>
+                  </tr>
+                </thead>
+                <tbody id="dr-list-tbody"></tbody>
+              </table>
+            </div>
+            <div id="dr-list-pager" class="tools-pager"></div>
+          </div>
+        </div>
+
+        <!-- Sub-view B: Manager Multi-Fund Clone Audit -->
+        <div id="drift-mgr-wrap" hidden>
+          <div class="tools-search-row">
+            <div class="tools-input-wrap">
+              <input id="mg-search-input" class="tools-input" type="search" autocomplete="off"
+                     placeholder="搜索基金经理姓名或旗下基金（如 董辰、王克玉、谢治宇、葛兰）..."
+                     aria-label="搜索一拖多基金经理">
+            </div>
+          </div>
+          <div class="tools-subtabs" style="margin-top:10px;">
+            <button type="button" class="pill-btn active" data-mg-filter="high">⚠️ 高重合克隆榜 (均值≥70%)</button>
+            <button type="button" class="pill-btn" data-mg-filter="mid">⚖️ 中度相似 (30%–70%)</button>
+            <button type="button" class="pill-btn" data-mg-filter="low">✅ 差异化管理 (&lt;30%)</button>
+            <button type="button" class="pill-btn" data-mg-filter="all">全部 621 位经理</button>
+          </div>
+          <div class="tools-yz-banner">
+            <strong>口径说明</strong>：仅统计在管 ≥ 2 只<strong>主动权益基金</strong>的经理，已自动剔除被动指数/债券/货币基，并剥离同一基金 A/C 份额重复，真实量化旗下不同产品之间的底层重合度。
+          </div>
+
+          <div class="tools-section-head" style="margin-top:14px;">
+            <h2 class="tools-h2">主动权益基金经理「一拖多」底层持仓重合度体检</h2>
+            <span id="mg-list-count" class="mono tools-hint"></span>
+          </div>
+          <div class="tools-table-wrap">
+            <table class="tools-table">
+              <thead>
+                <tr>
+                  <th style="width:44px;">#</th>
+                  <th>基金经理</th>
+                  <th class="num">去重基数</th>
+                  <th class="num">平均重合率</th>
+                  <th>最高两两重合</th>
+                  <th class="num">操作</th>
+                </tr>
+              </thead>
+              <tbody id="mg-list-tbody"></tbody>
+            </table>
+          </div>
+          <div id="mg-list-pager" class="tools-pager"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== TAB 7: FULL-YEAR 5-PARTY LHB STOCK X-RAY ===================== -->
+    <section id="panel-lhbstock" class="tools-panel{{ if eq $defaultTab "lhbstock" }} active{{ end }}" role="tabpanel"{{ if ne $defaultTab "lhbstock" }} hidden{{ end }}>
+      <div class="tools-card">
+        <div class="tools-search-row">
+          <div class="tools-input-wrap">
+            <input id="lx-search-input" class="tools-input" type="search" autocomplete="off"
+                   placeholder="输入 A 股代码、名称或游资名，解剖全年 187 天五方龙虎榜资金（如 华胜天成、002467、拓维信息）..."
+                   aria-label="搜索龙虎榜个股">
+            <div id="lx-suggest-box" class="tools-suggest" hidden></div>
+          </div>
+          <button id="lx-clear-btn" type="button" class="tools-btn-ghost" hidden>返回全年龙虎榜</button>
+        </div>
+
+        <div class="tools-subtabs" style="margin-top:10px;">
+          <button type="button" class="pill-btn active" data-lx-filter="all">📊 全年最活跃榜</button>
+          <button type="button" class="pill-btn" data-lx-filter="inst_buy">🏛️ 机构+北向吸筹榜</button>
+          <button type="button" class="pill-btn" data-lx-filter="youzi_res">🔥 机构×游资共振榜</button>
+          <button type="button" class="pill-btn" data-lx-filter="quant_dom">🤖 量化高频主导榜</button>
+          <button type="button" class="pill-btn" data-lx-filter="retail_trap">⚠️ 拉萨散户接盘预警</button>
+        </div>
+        <div id="lx-span-hint" class="tools-yz-banner"></div>
+
+        <!-- Selected stock 5-party detail -->
+        <div id="lx-detail-box" hidden style="margin-top:14px;">
+          <div class="tools-detail-head">
+            <div>
+              <div class="tools-detail-title-row">
+                <h2 id="lx-d-title" class="tools-detail-h2">—</h2>
+                <span id="lx-d-code" class="tools-pill mono">—</span>
+                <span id="lx-d-ind" class="tools-pill">—</span>
+                <span id="lx-d-sig"></span>
+              </div>
+            </div>
+            <div class="tools-detail-actions">
+              <button id="lx-d-jump-fund" type="button" class="tools-btn-ghost">查公募重仓 →</button>
+              <a id="lx-d-em" class="tools-btn-soft" href="#" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">东财龙虎榜 ↗</a>
+              <button id="lx-d-copy" type="button" class="tools-btn-ghost">复制链接</button>
+            </div>
+          </div>
+
+          <div id="lx-d-kpis" class="tools-kpi-grid-6"></div>
+          <div id="lx-d-seats-strip" class="tools-yz-banner" hidden></div>
+
+          <div class="tools-section-head" style="margin-top:16px;">
+            <h2 class="tools-h2">全年逐日龙虎榜五方资金博弈时间轴</h2>
+            <span id="lx-d-tl-hint" class="mono tools-hint"></span>
+          </div>
+          <div class="tools-table-wrap">
+            <table class="tools-table">
+              <thead>
+                <tr>
+                  <th>交易日</th>
+                  <th class="num">当日总净额</th>
+                  <th class="num">机构专用</th>
+                  <th class="num">北向通道</th>
+                  <th class="num">知名游资</th>
+                  <th class="num">量化外资</th>
+                  <th class="num">拉萨散户</th>
+                  <th>核心命中席位与上榜原因</th>
+                </tr>
+              </thead>
+              <tbody id="lx-d-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- All 3,229 stocks LHB ranking list -->
+        <div id="lx-list-box" style="margin-top:14px;">
+          <div class="tools-section-head">
+            <h2 class="tools-h2">全年登榜 A 股五方资金汇总排行</h2>
+            <span id="lx-list-count" class="mono tools-hint"></span>
+          </div>
+          <div class="tools-table-wrap">
+            <table class="tools-table tools-table-clickable">
+              <thead>
+                <tr>
+                  <th style="width:44px;">#</th>
+                  <th>股票 / 行业 / 诊断标签</th>
+                  <th class="num">上榜天数</th>
+                  <th class="num">全年总净额</th>
+                  <th class="num">机构专用</th>
+                  <th class="num">北向通道</th>
+                  <th class="num">知名游资</th>
+                  <th class="num">量化外资</th>
+                  <th class="num">拉萨散户</th>
+                </tr>
+              </thead>
+              <tbody id="lx-list-tbody"></tbody>
+            </table>
+          </div>
+          <div id="lx-list-pager" class="tools-pager"></div>
+        </div>
+      </div>
+    </section>
+
     <div style="margin: 18px 0;">
       {{ partial "ad-unit.html" (dict "Site" .Site "slot" .Site.Params.adsenseSlotArticle "format" "fluid" "layout" "in-article") }}
     </div>
 
-    <!-- SEO & Reader Cross-Links to all 5 Standalone Tool Landing Pages -->
+    <!-- SEO & Reader Cross-Links to all 7 Standalone Tool Landing Pages -->
     <section class="tools-seo-block" aria-label="全部独立工具直达">
       <div class="tools-section-head" style="margin-top:0;">
-        <h2 class="tools-h2">五大独立免费投研工具直达</h2>
+        <h2 class="tools-h2">七大独立免费投研工具直达</h2>
         <span class="mono tools-hint">独立落地页 · 支持直接收藏与分享</span>
       </div>
       <div class="tools-links-grid">
@@ -557,9 +789,17 @@
           <strong>🔍 多基金撞车检测</strong>
           <span>2–6 只基金两两重仓重合率与等权穿透</span>
         </a>
+        <a href="{{ "/tools/fund-drift/" | relURL }}" class="tools-seo-card{{ if eq .RelPermalink "/tools/fund-drift/" }} current{{ end }}">
+          <strong>🧬 基金漂移 &amp; 一拖多</strong>
+          <span>7 季度换手热力图与 621 位经理克隆基体检</span>
+        </a>
+        <a href="{{ "/tools/lhb-stock-xray/" | relURL }}" class="tools-seo-card{{ if eq .RelPermalink "/tools/lhb-stock-xray/" }} current{{ end }}">
+          <strong>🔬 个股五方龙虎榜</strong>
+          <span>全年 187 日机构/北向/游资/量化/拉萨透视</span>
+        </a>
         <a href="{{ "/tools/youzi-radar/" | relURL }}" class="tools-seo-card{{ if eq .RelPermalink "/tools/youzi-radar/" }} current{{ end }}">
           <strong>🐉 游资 &amp; 机构龙虎榜</strong>
-          <span>近 30 日 37 家一线游资与机构共振/分歧</span>
+          <span>近 30 日 50+ 游资、量化与机构共振/分歧</span>
         </a>
         <a href="{{ "/tools/market-thermometer/" | relURL }}" class="tools-seo-card{{ if eq .RelPermalink "/tools/market-thermometer/" }} current{{ end }}">
           <strong>🌡️ 全A收盘温度计</strong>
@@ -654,6 +894,20 @@
             </div>
             <div class="tools-usage-bar-track"><div class="tools-usage-bar-fill" id="us-bar-overlap" style="width:0%"></div></div>
           </button>
+          <button type="button" class="tools-usage-item" data-usage-tool="drift">
+            <div class="tools-usage-item-top">
+              <span>🧬 基金漂移/一拖多</span>
+              <strong class="mono" id="us-tool-drift">—</strong>
+            </div>
+            <div class="tools-usage-bar-track"><div class="tools-usage-bar-fill" id="us-bar-drift" style="width:0%"></div></div>
+          </button>
+          <button type="button" class="tools-usage-item" data-usage-tool="lhbstock">
+            <div class="tools-usage-item-top">
+              <span>🔬 个股五方龙虎榜</span>
+              <strong class="mono" id="us-tool-lhbstock">—</strong>
+            </div>
+            <div class="tools-usage-bar-track"><div class="tools-usage-bar-fill" id="us-bar-lhbstock" style="width:0%"></div></div>
+          </button>
           <button type="button" class="tools-usage-item" data-usage-tool="youzi">
             <div class="tools-usage-item-top">
               <span>🐉 游资 &amp; 机构榜</span>
@@ -686,4 +940,5 @@
   </aside>
 </div>
 
-<script src="{{ "js/invest-tools.js" | relURL }}?v=20261220v11" defer></script>
+<script src="{{ "js/invest-tools-xray.js" | relURL }}?v=20261220v13" defer></script>
+<script src="{{ "js/invest-tools.js" | relURL }}?v=20261220v13" defer></script>

@@ -124,6 +124,8 @@
     fund: "/tools/stock-holdings/",
     fhold: "/tools/fund-holdings/",
     overlap: "/tools/fund-overlap/",
+    drift: "/tools/fund-drift/",
+    lhbstock: "/tools/lhb-stock-xray/",
     youzi: "/tools/youzi-radar/",
     thermo: "/tools/market-thermometer/",
   };
@@ -149,6 +151,8 @@
     } else if (state.tab === "youzi") {
       if (state.lhbMode === "inst") u.searchParams.set("mode", "inst");
       else if (state.yzSelected) u.searchParams.set("name", state.yzSelected);
+    } else if (window.__investToolsXray) {
+      window.__investToolsXray.fillUrl(u, state.tab);
     }
     window.history.replaceState(null, "", u.pathname + u.search);
   }
@@ -239,11 +243,11 @@
     return cache.fholdShards[digit][fcode] || [];
   }
 
-  const USAGE_KEYS = ["fund", "fhold", "overlap", "youzi", "thermo"];
+  const USAGE_KEYS = ["fund", "fhold", "overlap", "drift", "lhbstock", "youzi", "thermo"];
   const usageState = {
     visits: null,
     total: null,
-    tools: { fund: 0, fhold: 0, overlap: 0, youzi: 0, thermo: 0 },
+    tools: { fund: 0, fhold: 0, overlap: 0, drift: 0, lhbstock: 0, youzi: 0, thermo: 0 },
     lastHitAt: Object.create(null),
   };
 
@@ -339,7 +343,10 @@
     if (tab === "fund") await ensureFundIndex();
     else if (tab === "fhold") await ensureFundHoldIndex();
     else if (tab === "overlap") await ensureOverlapReady();
-    else if (tab === "youzi") {
+    else if ((tab === "drift" || tab === "lhbstock") && window.__investToolsXray) {
+      await window.__investToolsXray.onTab(tab);
+      if (!opts || !opts.skipTrack) trackToolUse(tab);
+    } else if (tab === "youzi") {
       await renderLhbTab();
       if (!opts || !opts.skipTrack) trackToolUse("youzi");
     } else if (tab === "thermo") {
@@ -1798,8 +1805,34 @@
     });
   }
 
+  async function openOverlapWithFunds(codes) {
+    state.ovFunds = (codes || []).slice(0, 6);
+    await switchTab("overlap", { skipUrl: true });
+    await ensureOverlapReady();
+    updateUrl();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  window.__investToolsCore = {
+    fetchJson,
+    esc,
+    fmtWan,
+    clsNum,
+    emStockBadge,
+    renderPager,
+    showToast,
+    trackToolUse,
+    switchTab,
+    selectStock,
+    selectFund,
+    openOverlapWithFunds,
+    updateUrl,
+    state,
+  };
+
   async function boot() {
     bindEvents();
+    if (window.__investToolsXray) window.__investToolsXray.bindEvents();
     loadMeta();
     initUsageStats();
     const params = new URLSearchParams(window.location.search);
@@ -1822,6 +1855,13 @@
           .slice(0, 6);
       }
       await switchTab("overlap", { skipUrl: true });
+    } else if (tab === "lhbstock" && window.__investToolsXray) {
+      await switchTab("lhbstock", { skipUrl: true });
+      if (code) await window.__investToolsXray.selectLhbStock(code);
+    } else if (tab === "drift" && window.__investToolsXray) {
+      if (mode === "mgr") window.__investToolsXray.setDriftMode("mgr");
+      await switchTab("drift", { skipUrl: true });
+      if (fund) await window.__investToolsXray.selectDriftFund(fund);
     } else if (fund || mgr || tab === "fhold") {
       if (mgr) {
         state.fholdQuery = mgr;
