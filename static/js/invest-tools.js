@@ -119,9 +119,23 @@
     showToast._tm = setTimeout(() => t.classList.remove("show"), 2000);
   }
 
+  const TAB_PATHS = {
+    fund: "/tools/stock-holdings/",
+    fhold: "/tools/fund-holdings/",
+    overlap: "/tools/fund-overlap/",
+    youzi: "/tools/youzi-radar/",
+    thermo: "/tools/market-thermometer/",
+  };
+
   function updateUrl() {
     const u = new URL(window.location.href);
-    u.searchParams.set("tab", state.tab);
+    const targetPath = TAB_PATHS[state.tab];
+    if (targetPath) {
+      u.pathname = targetPath;
+      u.searchParams.delete("tab");
+    } else {
+      u.searchParams.set("tab", state.tab);
+    }
     ["code", "fund", "mgr", "name", "funds", "mode"].forEach((k) => u.searchParams.delete(k));
     if (state.tab === "fund" && state.selectedCode) {
       u.searchParams.set("code", state.selectedCode);
@@ -1748,7 +1762,9 @@
     loadMeta();
     initUsageStats();
     const params = new URLSearchParams(window.location.search);
-    const tab = params.get("tab");
+    const pageEl = document.querySelector(".tools-page");
+    const defaultTab = (pageEl && pageEl.dataset && pageEl.dataset.defaultTab) || "fund";
+    const tab = params.get("tab") || defaultTab;
     const code = params.get("code");
     const fund = params.get("fund");
     const mgr = params.get("mgr");
@@ -1756,7 +1772,7 @@
     const funds = params.get("funds");
     const mode = params.get("mode");
 
-    if (tab === "overlap" || funds) {
+    if (funds || (params.get("tab") === "overlap") || (!params.get("tab") && !code && !fund && !mgr && !name && mode !== "inst" && tab === "overlap")) {
       if (funds) {
         state.ovFunds = funds
           .split(",")
@@ -1765,14 +1781,14 @@
           .slice(0, 6);
       }
       await switchTab("overlap", { skipUrl: true });
-    } else if (tab === "fhold" || fund || mgr) {
+    } else if (fund || mgr || tab === "fhold") {
       if (mgr) {
         state.fholdQuery = mgr;
         $("fhold-search-input").value = mgr;
       }
       await switchTab("fhold", { skipUrl: true });
       if (fund) await selectFund(fund);
-    } else if (tab === "youzi" || name || mode === "inst") {
+    } else if (name || mode === "inst" || tab === "youzi") {
       if (mode === "inst") state.lhbMode = "inst";
       if (name) state.yzSelected = name;
       await switchTab("youzi", { skipUrl: true });

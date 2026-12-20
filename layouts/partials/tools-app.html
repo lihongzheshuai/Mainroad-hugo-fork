@@ -1,0 +1,684 @@
+{{- $defaultTab := .Params.toolTab | default "fund" -}}
+{{- $pageH1 := .Params.h1 | default "A 股公开数据查询工具箱" -}}
+{{- $pageKicker := .Params.kicker | default "100% 免费 · 免登录 · 7季度全量历史 · 浏览器极速检索" -}}
+{{- $pageSub := .Params.subtitle | default "基于公开公募基金 7 季度全量重仓、交易所龙虎榜（游资 + 机构专用）与收盘快照自动汇总，每日盘后同步刷新。" -}}
+{{- $appName := .Params.appName | default (printf "%s · 投资实验室" $pageH1) -}}
+{{- $appDesc := .Description | default $pageSub -}}
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": {{ $appName | jsonify }},
+  "url": {{ .Permalink | jsonify }},
+  "applicationCategory": "FinanceApplication",
+  "operatingSystem": "Web",
+  "inLanguage": "zh-CN",
+  "isAccessibleForFree": true,
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CNY" },
+  "description": {{ $appDesc | jsonify }}{{- with .Params.features }},
+  "featureList": {{ . | jsonify }}{{- end }}
+}
+</script>
+
+{{- with .Params.faqs }}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {{- range $i, $f := . }}{{ if $i }},{{ end }}
+    {
+      "@type": "Question",
+      "name": {{ $f.q | jsonify }},
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": {{ $f.a | jsonify }}
+      }
+    }
+    {{- end }}
+  ]
+}
+</script>
+{{- end }}
+
+<div class="content-grid tools-page" data-default-tab="{{ $defaultTab }}">
+  <main class="tools-main">
+    <section class="tools-hero">
+      <div class="tools-hero-top">
+        <div>
+          <span class="tools-kicker mono">{{ $pageKicker }}</span>
+          <h1 class="tools-h1">{{ $pageH1 }}</h1>
+          <p class="tools-sub">{{ $pageSub }}</p>
+        </div>
+        <div class="tools-meta-badge" id="tools-meta-badge">
+          <div class="mono" style="font-size:11.5px;color:var(--ink-muted);">最新数据口径</div>
+          <div id="tools-meta-line" class="mono" style="font-size:12.5px;font-weight:700;color:var(--ink-primary);margin-top:2px;">加载中...</div>
+          <div class="tools-usage-hero-row mono" id="tools-usage-hero" hidden>
+            <span>累计使用 <strong id="tools-usage-total">0</strong> 次</span>
+            <span class="tools-usage-dot">·</span>
+            <span>访问 <strong id="tools-usage-visits">0</strong> 次</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="tools-tabs" role="tablist" aria-label="数据查询工具切换">
+        <button type="button" class="tools-tab{{ if eq $defaultTab "fund" }} active{{ end }}" data-tab="fund" role="tab" aria-selected="{{ if eq $defaultTab "fund" }}true{{ else }}false{{ end }}">
+          <span>🏦 查股票·公募重仓</span>
+          <span class="tools-tab-tag mono" id="tab-badge-fund">3100+股</span>
+        </button>
+        <button type="button" class="tools-tab{{ if eq $defaultTab "fhold" }} active{{ end }}" data-tab="fhold" role="tab" aria-selected="{{ if eq $defaultTab "fhold" }}true{{ else }}false{{ end }}">
+          <span>📑 查基金/经理</span>
+          <span class="tools-tab-tag mono" id="tab-badge-fhold">1.3万只</span>
+        </button>
+        <button type="button" class="tools-tab{{ if eq $defaultTab "overlap" }} active{{ end }}" data-tab="overlap" role="tab" aria-selected="{{ if eq $defaultTab "overlap" }}true{{ else }}false{{ end }}">
+          <span>🔍 基金撞车检测</span>
+          <span class="tools-tab-tag mono">重合度</span>
+        </button>
+        <button type="button" class="tools-tab{{ if eq $defaultTab "youzi" }} active{{ end }}" data-tab="youzi" role="tab" aria-selected="{{ if eq $defaultTab "youzi" }}true{{ else }}false{{ end }}">
+          <span>🐉 游资 &amp; 机构榜</span>
+          <span class="tools-tab-tag mono" id="tab-badge-youzi">近30日</span>
+        </button>
+        <button type="button" class="tools-tab{{ if eq $defaultTab "thermo" }} active{{ end }}" data-tab="thermo" role="tab" aria-selected="{{ if eq $defaultTab "thermo" }}true{{ else }}false{{ end }}">
+          <span>🌡️ 收盘温度计</span>
+          <span class="tools-tab-tag mono" id="tab-badge-thermo">全A</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ===================== TAB 1: STOCK -> ALL MUTUAL FUNDS + 7Q TREND + STREAK RANKING ===================== -->
+    <section id="panel-fund" class="tools-panel{{ if eq $defaultTab "fund" }} active{{ end }}" role="tabpanel"{{ if ne $defaultTab "fund" }} hidden{{ end }}>
+      <div class="tools-card">
+        <div class="tools-search-row">
+          <div class="tools-input-wrap">
+            <input id="fund-search-input" class="tools-input" type="search" autocomplete="off"
+                   placeholder="输入 A 股代码或名称直达全量重仓公募基金与 7 季度筹码趋势（如 600519、宁德时代、中际旭创、源杰科技）..."
+                   aria-label="搜索股票代码或名称">
+            <div id="fund-suggest-box" class="tools-suggest" hidden></div>
+          </div>
+          <button id="fund-clear-btn" type="button" class="tools-btn-ghost" hidden>返回全市场榜单</button>
+        </div>
+
+        <div class="tools-hot-row">
+          <span class="tools-hot-label">热门速查：</span>
+          <div id="fund-hot-chips" class="tools-hot-chips"></div>
+        </div>
+
+        <!-- Detail view when a stock is selected -->
+        <div id="fund-detail-box" hidden>
+          <div class="tools-detail-head">
+            <div>
+              <div class="tools-detail-title-row">
+                <h2 id="fd-title" class="tools-detail-h2">—</h2>
+                <span id="fd-code" class="tools-pill mono">—</span>
+                <span id="fd-ind" class="tools-pill">—</span>
+                <span id="fd-streak-badge" class="tools-streak-pill" hidden></span>
+              </div>
+              <div id="fd-period" class="tools-detail-note mono">—</div>
+            </div>
+            <div class="tools-detail-actions">
+              <a id="fd-em-link" class="tools-btn-ghost" href="#" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">东方财富行情 ↗</a>
+              <button id="fd-jump-youzi" type="button" class="tools-btn-soft">查该股龙虎榜 →</button>
+              <button id="fd-copy-link" type="button" class="tools-btn-ghost">复制直达链接</button>
+            </div>
+          </div>
+
+          <div class="tools-kpi-grid" id="fd-kpis"></div>
+
+          <!-- 7-Quarter Institutional Chip Trend Mini Chart -->
+          <div id="fd-trend-box" class="tools-trend-card" hidden>
+            <div class="tools-trend-head">
+              <strong style="font-size:13.5px;">📈 连续 7 季度公募重仓基金数趋势</strong>
+              <span id="fd-trend-note" class="mono tools-hint"></span>
+            </div>
+            <div id="fd-trend-bars" class="tools-trend-bars"></div>
+          </div>
+
+          <div class="tools-table-toolbar">
+            <div class="tools-toolbar-left">
+              <input id="fd-filter-fund" class="tools-input-sm" type="search" placeholder="全量结果检索：基金代码 / 名称 / 经理 / 类型...">
+              <select id="fd-status-filter" class="tools-select" aria-label="按调仓状态筛选">
+                <option value="all">全部持仓状态</option>
+                <option value="new">仅看新进</option>
+                <option value="add">仅看加仓</option>
+                <option value="cut">仅看减仓</option>
+                <option value="flat">仅看持平</option>
+              </select>
+            </div>
+            <span id="fd-table-hint" class="mono tools-hint"></span>
+          </div>
+
+          <div class="tools-table-wrap">
+            <table class="tools-table">
+              <thead>
+                <tr>
+                  <th style="width:48px;">#</th>
+                  <th>基金代码 / 名称（点击查持仓）</th>
+                  <th>类型</th>
+                  <th>基金经理</th>
+                  <th class="num">持仓占比</th>
+                  <th class="num">较上期</th>
+                </tr>
+              </thead>
+              <tbody id="fd-tbody"></tbody>
+            </table>
+          </div>
+          <div id="fd-pager" class="tools-pager"></div>
+        </div>
+
+        <!-- Default Full-Market Stock Rankings -->
+        <div id="fund-rank-box">
+          <div class="tools-subtabs" style="margin-top:16px;">
+            <button type="button" class="pill-btn active" data-stock-rank="top">🏆 按重仓基金数</button>
+            <button type="button" class="pill-btn" data-stock-rank="streak">🔥 连续多季加仓榜</button>
+            <button type="button" class="pill-btn" data-stock-rank="add">📈 单季加仓王</button>
+            <button type="button" class="pill-btn" data-stock-rank="cut">📉 单季减仓榜</button>
+          </div>
+          <div class="tools-table-toolbar" style="margin-top:12px;">
+            <div class="tools-toolbar-left">
+              <input id="rank-filter-input" class="tools-input-sm" type="search" placeholder="在全量 3,100+ 股票榜单内检索代码 / 名称 / 行业...">
+              <select id="rank-ind-select" class="tools-select" aria-label="按行业筛选">
+                <option value="">全部行业</option>
+              </select>
+            </div>
+            <span id="fund-rank-sub" class="mono tools-hint"></span>
+          </div>
+          <div class="tools-table-wrap">
+            <table class="tools-table tools-table-clickable">
+              <thead>
+                <tr>
+                  <th style="width:48px;">#</th>
+                  <th>股票</th>
+                  <th>行业</th>
+                  <th class="num">重仓基金数</th>
+                  <th class="num">增减变化</th>
+                  <th class="num">最高单基占比</th>
+                  <th class="num">最新收盘 / 涨跌</th>
+                </tr>
+              </thead>
+              <tbody id="fund-rank-tbody"></tbody>
+            </table>
+          </div>
+          <div id="fund-rank-pager" class="tools-pager"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== TAB 2: FUND / MANAGER -> TOP 10 STOCKS ===================== -->
+    <section id="panel-fhold" class="tools-panel{{ if eq $defaultTab "fhold" }} active{{ end }}" role="tabpanel"{{ if ne $defaultTab "fhold" }} hidden{{ end }}>
+      <div class="tools-card">
+        <div class="tools-search-row">
+          <div class="tools-input-wrap">
+            <input id="fhold-search-input" class="tools-input" type="search" autocomplete="off"
+                   placeholder="输入基金代码、基金简称、基金经理或重仓股名（如 012414、侯昊、张坤、茅台）..."
+                   aria-label="搜索基金或基金经理">
+          </div>
+          <select id="fhold-type-select" class="tools-select" aria-label="按基金类型筛选">
+            <option value="">全部基金类型</option>
+          </select>
+          <button id="fhold-clear-btn" type="button" class="tools-btn-ghost" hidden>重置 / 返回列表</button>
+        </div>
+
+        <div class="tools-hot-row">
+          <span class="tools-hot-label">热搜经理/主题：</span>
+          <div id="fhold-hot-chips" class="tools-hot-chips">
+            <button type="button" class="tools-chip" data-fq="侯昊">侯昊</button>
+            <button type="button" class="tools-chip" data-fq="张坤">张坤</button>
+            <button type="button" class="tools-chip" data-fq="葛兰">葛兰</button>
+            <button type="button" class="tools-chip" data-fq="谢治宇">谢治宇</button>
+            <button type="button" class="tools-chip" data-fq="刘彦春">刘彦春</button>
+            <button type="button" class="tools-chip" data-fq="半导体">半导体基金</button>
+            <button type="button" class="tools-chip" data-fq="红利">红利基金</button>
+            <button type="button" class="tools-chip" data-fq="人工智能">AI基金</button>
+          </div>
+        </div>
+
+        <!-- Detail view for a selected fund -->
+        <div id="fhold-detail-box" hidden>
+          <div class="tools-detail-head">
+            <div>
+              <div class="tools-detail-title-row">
+                <h2 id="fh-title" class="tools-detail-h2">—</h2>
+                <span id="fh-code" class="tools-pill mono">—</span>
+                <span id="fh-type" class="tools-pill">—</span>
+              </div>
+              <div id="fh-meta" class="tools-detail-note mono">—</div>
+            </div>
+            <div class="tools-detail-actions">
+              <button id="fh-add-overlap" type="button" class="tools-btn-ghost">+ 加入撞车检测</button>
+              <a id="fh-em-link" class="tools-btn-soft" href="#" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">东方财富基金详情 ↗</a>
+              <button id="fh-copy-link" type="button" class="tools-btn-ghost">复制直达链接</button>
+            </div>
+          </div>
+
+          <div class="tools-section-head" style="margin-top:14px;">
+            <h2 class="tools-h2">最新前十大重仓股（点击右侧可反向查全量重仓基金）</h2>
+            <span id="fh-hold-hint" class="mono tools-hint"></span>
+          </div>
+          <div class="tools-table-wrap">
+            <table class="tools-table">
+              <thead>
+                <tr>
+                  <th style="width:42px;">#</th>
+                  <th>重仓股票</th>
+                  <th>行业</th>
+                  <th class="num">占基金净值比</th>
+                  <th class="num">较上期变化</th>
+                  <th>双向穿透</th>
+                </tr>
+              </thead>
+              <tbody id="fh-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Matching funds / manager list -->
+        <div id="fhold-list-box">
+          <div class="tools-section-head">
+            <h2 id="fhold-list-title" class="tools-h2">全市场公募基金与基金经理持仓检索</h2>
+            <span id="fhold-list-hint" class="mono tools-hint">点击任意基金查看最新前十大重仓股</span>
+          </div>
+          <div class="tools-table-wrap">
+            <table class="tools-table tools-table-clickable">
+              <thead>
+                <tr>
+                  <th style="width:48px;">#</th>
+                  <th>基金代码 / 名称</th>
+                  <th>类型</th>
+                  <th>基金经理</th>
+                  <th>头号重仓股</th>
+                  <th class="num">前十占比合计</th>
+                </tr>
+              </thead>
+              <tbody id="fhold-list-tbody"></tbody>
+            </table>
+          </div>
+          <div id="fhold-pager" class="tools-pager"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== TAB 3: FUND OVERLAP / CRASH CHECKER ===================== -->
+    <section id="panel-overlap" class="tools-panel{{ if eq $defaultTab "overlap" }} active{{ end }}" role="tabpanel"{{ if ne $defaultTab "overlap" }} hidden{{ end }}>
+      <div class="tools-card">
+        <div class="tools-section-head" style="margin-top:0;">
+          <h2 class="tools-h2">🔍 基金持仓撞车 / 重合度检测器（支持 2–6 只基金对比）</h2>
+          <button id="ov-copy-link" type="button" class="tools-btn-ghost" hidden>复制对比链接</button>
+        </div>
+        <p style="font-size:13px;color:var(--ink-secondary);margin:4px 0 12px;">
+          买了多只名字不同的基金，担心底层其实买的都是同一批股票？添加你持有或关注的 2–6 只基金，一键检测两两前十大重仓重合率，并等权穿透展示真实底层持股集中度。
+        </p>
+
+        <div class="tools-search-row">
+          <div class="tools-input-wrap">
+            <input id="ov-search-input" class="tools-input" type="search" autocomplete="off"
+                   placeholder="搜索并添加基金（输入 6 位代码、基金名称或基金经理，如 110022、161725、张坤）..."
+                   aria-label="添加待对比基金">
+            <div id="ov-suggest-box" class="tools-suggest" hidden></div>
+          </div>
+          <button id="ov-clear-btn" type="button" class="tools-btn-ghost" hidden>清空重选</button>
+        </div>
+
+        <div class="tools-hot-row">
+          <span class="tools-hot-label">一键体验典型组合：</span>
+          <div class="tools-hot-chips">
+            <button type="button" class="tools-chip" data-ov-preset="consumer">🍶 消费明星基撞车测试</button>
+            <button type="button" class="tools-chip" data-ov-preset="tech">💻 科技/半导体基撞车测试</button>
+            <button type="button" class="tools-chip" data-ov-preset="dividend">💰 红利低波基撞车测试</button>
+          </div>
+        </div>
+
+        <div id="ov-selected-box" class="ov-selected-list"></div>
+
+        <div id="ov-result-box" hidden>
+          <div id="ov-kpis" class="tools-kpi-grid" style="margin-top:14px;"></div>
+
+          <div class="tools-section-head" style="margin-top:18px;">
+            <h2 class="tools-h2">两两基金重仓重合度矩阵</h2>
+            <span class="mono tools-hint">显示「共同重仓股数 · 权重重合度%」</span>
+          </div>
+          <div class="tools-table-wrap">
+            <table class="tools-table ov-matrix-table" id="ov-matrix-table"></table>
+          </div>
+
+          <div class="tools-section-head" style="margin-top:18px;">
+            <h2 class="tools-h2">等权穿透底层重仓股全景（按重合度与穿透权重排序）</h2>
+            <span id="ov-stock-hint" class="mono tools-hint"></span>
+          </div>
+          <div class="tools-table-wrap">
+            <table class="tools-table">
+              <thead>
+                <tr>
+                  <th style="width:42px;">#</th>
+                  <th>股票 / 行业</th>
+                  <th class="num">重合基金数</th>
+                  <th class="num">等权穿透占比</th>
+                  <th>命中明细（各基金权重）</th>
+                  <th>反查</th>
+                </tr>
+              </thead>
+              <tbody id="ov-stocks-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== TAB 4: YOUZI EVERGREEN RADAR + INSTITUTION NET BUYING ===================== -->
+    <section id="panel-youzi" class="tools-panel{{ if eq $defaultTab "youzi" }} active{{ end }}" role="tabpanel"{{ if ne $defaultTab "youzi" }} hidden{{ end }}>
+      <div class="tools-card">
+        <div class="tools-subtabs" style="margin-bottom:12px;">
+          <button type="button" class="pill-btn active" data-lhb-mode="youzi">🐉 游资常青榜 &amp; 共振</button>
+          <button type="button" class="pill-btn" data-lhb-mode="inst">🏛️ 机构专用席位净买榜</button>
+          <a href="{{ "/youzi/" | relURL }}" class="tools-mini-btn" style="text-decoration:none;margin-left:auto;">全部游资常青档案库 →</a>
+        </div>
+
+        <!-- Sub-view A: Youzi -->
+        <div id="lhb-youzi-wrap">
+          <div class="tools-youzi-bar">
+            <div class="tools-period-pills" role="group" aria-label="统计周期">
+              <button type="button" class="pill-btn active" data-yz-days="30">近 30 交易日</button>
+              <button type="button" class="pill-btn" data-yz-days="15">近 15 交易日</button>
+              <button type="button" class="pill-btn" data-yz-days="5">近 5 交易日</button>
+            </div>
+            <div class="tools-input-wrap" style="max-width:340px;">
+              <input id="yz-search-input" class="tools-input" type="search" placeholder="全量检索游资名、股票代码、名称或营业部...">
+            </div>
+            <button id="yz-reset-btn" type="button" class="tools-btn-ghost" hidden>重置筛选</button>
+          </div>
+
+          <div class="tools-subtabs" style="margin-top:10px;">
+            <button type="button" class="pill-btn active" data-yz-signal="all">全部游资记录</button>
+            <button type="button" class="pill-btn" data-yz-signal="resonance">🔥 机构+游资共振净买</button>
+            <button type="button" class="pill-btn" data-yz-signal="divergence">⚡ 机构 vs 游资多空分歧</button>
+          </div>
+
+          <div class="tools-section-head" style="margin-top:14px;">
+            <h2 class="tools-h2">顶级游资席位活跃排行</h2>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span class="mono tools-hint">点击任意卡片筛选 · 自动换算万/亿</span>
+              <button id="yz-toggle-all" type="button" class="tools-mini-btn">展开全部游资</button>
+            </div>
+          </div>
+          <div id="yz-cards" class="tools-yz-grid"></div>
+
+          <div class="tools-section-head" style="margin-top:20px;">
+            <h2 id="yz-records-title" class="tools-h2">游资上榜明细（严格区分「该游资净额」与「该股总净额」）</h2>
+            <span id="yz-records-count" class="mono tools-hint"></span>
+          </div>
+          <div class="tools-table-wrap">
+            <table class="tools-table">
+              <thead>
+                <tr>
+                  <th>日期</th>
+                  <th>股票 / 行业</th>
+                  <th>游资 / 席位</th>
+                  <th class="num">该游资净额</th>
+                  <th class="num">该股总净额</th>
+                  <th class="num">同日机构</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="yz-tbody"></tbody>
+            </table>
+          </div>
+          <div id="yz-pager" class="tools-pager"></div>
+        </div>
+
+        <!-- Sub-view B: Institution-Only Net Buying Leaderboard -->
+        <div id="lhb-inst-wrap" hidden>
+          <div class="tools-youzi-bar">
+            <div class="tools-period-pills" role="group" aria-label="机构统计周期">
+              <button type="button" class="pill-btn active" data-inst-days="30">近 30 交易日</button>
+              <button type="button" class="pill-btn" data-inst-days="15">近 15 交易日</button>
+              <button type="button" class="pill-btn" data-inst-days="5">近 5 交易日</button>
+            </div>
+            <div class="tools-subtabs" style="margin:0;">
+              <button type="button" class="pill-btn active" data-inst-dir="buy">📈 机构净买排行</button>
+              <button type="button" class="pill-btn" data-inst-dir="sell">📉 机构净卖排行</button>
+            </div>
+            <div class="tools-input-wrap" style="max-width:280px;">
+              <input id="inst-search-input" class="tools-input" type="search" placeholder="检索股票代码 / 名称 / 行业...">
+            </div>
+          </div>
+
+          <div class="tools-section-head" style="margin-top:14px;">
+            <h2 id="inst-title" class="tools-h2">龙虎榜「机构专用」席位累计净买入排行</h2>
+            <span id="inst-count" class="mono tools-hint"></span>
+          </div>
+          <div class="tools-table-wrap">
+            <table class="tools-table">
+              <thead>
+                <tr>
+                  <th style="width:48px;">#</th>
+                  <th>股票 / 行业</th>
+                  <th class="num">区间机构净额</th>
+                  <th class="num">上榜次数</th>
+                  <th class="num">最近上榜</th>
+                  <th class="num">最新涨跌</th>
+                  <th class="num">公募重仓</th>
+                </tr>
+              </thead>
+              <tbody id="inst-tbody"></tbody>
+            </table>
+          </div>
+          <div id="inst-pager" class="tools-pager"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== TAB 5: MARKET THERMOMETER ===================== -->
+    <section id="panel-thermo" class="tools-panel{{ if eq $defaultTab "thermo" }} active{{ end }}" role="tabpanel"{{ if ne $defaultTab "thermo" }} hidden{{ end }}>
+      <div class="tools-card">
+        <div class="tools-section-head">
+          <h2 class="tools-h2">全 A 收盘市场温度计</h2>
+          <span id="th-date-label" class="mono tools-hint"></span>
+        </div>
+
+        <div id="th-breadth-wrap" class="tools-breadth-wrap"></div>
+        <div id="th-kpis" class="tools-kpi-grid" style="margin-top:12px;"></div>
+
+        <div class="tools-section-head" style="margin-top:18px;">
+          <h2 id="th-trend-title" class="tools-h2">近期交易日市场温度趋势</h2>
+        </div>
+        <div class="tools-table-wrap">
+          <table class="tools-table">
+            <thead>
+              <tr>
+                <th>交易日</th>
+                <th class="num">上涨</th>
+                <th class="num">下跌</th>
+                <th class="num">平盘</th>
+                <th class="num">涨跌幅中位数</th>
+                <th class="num">两市成交额</th>
+              </tr>
+            </thead>
+            <tbody id="th-trend-tbody"></tbody>
+          </table>
+        </div>
+
+        <div class="tools-subtabs" style="margin-top:20px;">
+          <button type="button" class="pill-btn active" data-th-list="top_amt">💰 成交额 Top 100</button>
+          <button type="button" class="pill-btn" data-th-list="top_turn">🔥 超高换手 Top 100</button>
+          <button type="button" class="pill-btn" data-th-list="top_amp">⚡ 剧烈振幅 Top 100</button>
+        </div>
+
+        <div class="tools-table-toolbar" style="margin-top:10px;">
+          <input id="th-filter-input" class="tools-input-sm" type="search" placeholder="在 Top 100 榜单内检索代码 / 股票名 / 行业...">
+          <span id="th-list-hint" class="mono tools-hint"></span>
+        </div>
+
+        <div class="tools-table-wrap">
+          <table class="tools-table">
+            <thead>
+              <tr>
+                <th style="width:48px;">#</th>
+                <th>股票 / 行业</th>
+                <th class="num">收盘价</th>
+                <th class="num">涨跌幅</th>
+                <th class="num">成交额(亿)</th>
+                <th class="num">换手率</th>
+                <th class="num">振幅</th>
+                <th class="num">公募重仓</th>
+              </tr>
+            </thead>
+            <tbody id="th-list-tbody"></tbody>
+          </table>
+        </div>
+        <div id="th-pager" class="tools-pager"></div>
+      </div>
+    </section>
+
+    <div style="margin: 18px 0;">
+      {{ partial "ad-unit.html" (dict "Site" .Site "slot" .Site.Params.adsenseSlotArticle "format" "fluid" "layout" "in-article") }}
+    </div>
+
+    <!-- SEO & Reader Cross-Links to all 5 Standalone Tool Landing Pages -->
+    <section class="tools-seo-block" aria-label="全部独立工具直达">
+      <div class="tools-section-head" style="margin-top:0;">
+        <h2 class="tools-h2">五大独立免费投研工具直达</h2>
+        <span class="mono tools-hint">独立落地页 · 支持直接收藏与分享</span>
+      </div>
+      <div class="tools-links-grid">
+        <a href="{{ "/tools/stock-holdings/" | relURL }}" class="tools-seo-card{{ if eq .RelPermalink "/tools/stock-holdings/" }} current{{ end }}">
+          <strong>🏦 查股票·公募重仓</strong>
+          <span>3,100+ A股 7 季度重仓趋势与连续加仓榜</span>
+        </a>
+        <a href="{{ "/tools/fund-holdings/" | relURL }}" class="tools-seo-card{{ if eq .RelPermalink "/tools/fund-holdings/" }} current{{ end }}">
+          <strong>📑 查基金/经理重仓</strong>
+          <span>1.3 万只基金前十大持股与经理代表作检索</span>
+        </a>
+        <a href="{{ "/tools/fund-overlap/" | relURL }}" class="tools-seo-card{{ if eq .RelPermalink "/tools/fund-overlap/" }} current{{ end }}">
+          <strong>🔍 多基金撞车检测</strong>
+          <span>2–6 只基金两两重仓重合率与等权穿透</span>
+        </a>
+        <a href="{{ "/tools/youzi-radar/" | relURL }}" class="tools-seo-card{{ if eq .RelPermalink "/tools/youzi-radar/" }} current{{ end }}">
+          <strong>🐉 游资 &amp; 机构龙虎榜</strong>
+          <span>近 30 日 37 家一线游资与机构共振/分歧</span>
+        </a>
+        <a href="{{ "/tools/market-thermometer/" | relURL }}" class="tools-seo-card{{ if eq .RelPermalink "/tools/market-thermometer/" }} current{{ end }}">
+          <strong>🌡️ 全A收盘温度计</strong>
+          <span>涨跌中位数与 99 分位成交额/换手/振幅榜</span>
+        </a>
+      </div>
+    </section>
+
+    {{- with .Params.faqs }}
+    <section class="tools-seo-block tools-faq-block" aria-label="常见问题解答">
+      <div class="tools-section-head" style="margin-top:0;">
+        <h2 class="tools-h2">常见问题与统计说明（FAQ）</h2>
+        <span class="mono tools-hint">公开数据口径说明</span>
+      </div>
+      <div class="tools-faq-list">
+        {{- range . }}
+        <details class="tools-faq-item" open>
+          <summary class="tools-faq-q">{{ .q }}</summary>
+          <p class="tools-faq-a">{{ .a }}</p>
+        </details>
+        {{- end }}
+      </div>
+    </section>
+    {{- end }}
+
+    <div class="tools-disclaimer">
+      <strong>数据口径与免责声明：</strong>
+      公募基金重仓数据来自连续 7 个公开季报股票投资明细（全量不截断，支持股票↔基金/经理双向检索、基金持仓重合度穿透检测与多季趋势）；龙虎榜与游资/机构专用席位来自沪深北交易所公开交易信息，严格区分「该游资净额」「该股总净额」与「机构专用净额」；全部数据以纯静态分片托管于全球 CDN，仅供客观统计与复盘研究，<strong>不构成任何个股推荐或投资建议</strong>。
+    </div>
+
+    <div style="margin: 16px 0 8px;">
+      {{ partial "ad-unit.html" (dict "Site" .Site "slot" "9994356075" "format" "autorelaxed" "layout" "") }}
+    </div>
+  </main>
+
+  <aside class="sidebar">
+    <div class="side-sticky">
+      <div class="side-card">
+        <div class="side-title">
+          <span>工具箱速览</span>
+          <span class="mono" style="font-size:11px; color:var(--down);">全量 · 7季</span>
+        </div>
+        <div class="tools-side-stats" id="tools-side-stats">
+          <div class="tools-side-row"><span>覆盖公募重仓股</span><strong class="mono" id="st-stocks">—</strong></div>
+          <div class="tools-side-row"><span>覆盖活跃公募基金</span><strong class="mono" id="st-funds">—</strong></div>
+          <div class="tools-side-row"><span>追踪顶级游资</span><strong class="mono" id="st-youzi">—</strong></div>
+          <div class="tools-side-row"><span>机构龙虎榜标的</span><strong class="mono" id="st-inst">—</strong></div>
+          <div class="tools-side-row"><span>最新盘后交易日</span><strong class="mono" id="st-lhb">—</strong></div>
+        </div>
+        <div style="margin-top:10px;display:flex;flex-direction:column;gap:6px;">
+          <a href="{{ "/youzi/" | relURL }}" class="cat-row"><span>顶级游资常青档案库</span><span class="mono">→</span></a>
+          <a href="{{ "/categories/%E9%BE%99%E8%99%8E%E6%A6%9C/" | relURL }}" class="cat-row"><span>每日龙虎榜深度复盘</span><span class="mono">→</span></a>
+          <a href="{{ "/categories/%E5%9F%BA%E9%87%91/" | relURL }}" class="cat-row"><span>强势股基金反查日报</span><span class="mono">→</span></a>
+          <a href="{{ "/categories/%E4%B8%AA%E8%82%A1%E9%A2%84%E8%AD%A6/" | relURL }}" class="cat-row"><span>每日99分位极值预警</span><span class="mono">→</span></a>
+        </div>
+      </div>
+
+      <div class="side-card" id="tools-usage-card">
+        <div class="side-title">
+          <span>工具使用统计</span>
+          <span class="mono" style="font-size:11px; color:var(--brand);">实时 · 累计</span>
+        </div>
+        <div class="tools-usage-kpis">
+          <div class="tools-usage-kpi">
+            <span class="tools-usage-kpi-lbl">累计查询使用</span>
+            <strong class="mono tools-usage-kpi-val" id="us-total">—</strong>
+          </div>
+          <div class="tools-usage-kpi">
+            <span class="tools-usage-kpi-lbl">工具箱总访问</span>
+            <strong class="mono tools-usage-kpi-val" id="us-visits">—</strong>
+          </div>
+        </div>
+        <div class="tools-usage-list" id="tools-usage-list">
+          <button type="button" class="tools-usage-item" data-usage-tool="fund">
+            <div class="tools-usage-item-top">
+              <span>🏦 查股票·公募重仓</span>
+              <strong class="mono" id="us-tool-fund">—</strong>
+            </div>
+            <div class="tools-usage-bar-track"><div class="tools-usage-bar-fill" id="us-bar-fund" style="width:0%"></div></div>
+          </button>
+          <button type="button" class="tools-usage-item" data-usage-tool="fhold">
+            <div class="tools-usage-item-top">
+              <span>📑 查基金/经理</span>
+              <strong class="mono" id="us-tool-fhold">—</strong>
+            </div>
+            <div class="tools-usage-bar-track"><div class="tools-usage-bar-fill" id="us-bar-fhold" style="width:0%"></div></div>
+          </button>
+          <button type="button" class="tools-usage-item" data-usage-tool="overlap">
+            <div class="tools-usage-item-top">
+              <span>🔍 基金撞车检测</span>
+              <strong class="mono" id="us-tool-overlap">—</strong>
+            </div>
+            <div class="tools-usage-bar-track"><div class="tools-usage-bar-fill" id="us-bar-overlap" style="width:0%"></div></div>
+          </button>
+          <button type="button" class="tools-usage-item" data-usage-tool="youzi">
+            <div class="tools-usage-item-top">
+              <span>🐉 游资 &amp; 机构榜</span>
+              <strong class="mono" id="us-tool-youzi">—</strong>
+            </div>
+            <div class="tools-usage-bar-track"><div class="tools-usage-bar-fill" id="us-bar-youzi" style="width:0%"></div></div>
+          </button>
+          <button type="button" class="tools-usage-item" data-usage-tool="thermo">
+            <div class="tools-usage-item-top">
+              <span>🌡️ 收盘温度计</span>
+              <strong class="mono" id="us-tool-thermo">—</strong>
+            </div>
+            <div class="tools-usage-bar-track"><div class="tools-usage-bar-fill" id="us-bar-thermo" style="width:0%"></div></div>
+          </button>
+        </div>
+      </div>
+
+      {{ partial "ad-unit.html" (dict "Site" .Site "slot" .Site.Params.adsenseSlotSidebar "format" "auto" "layout" "") }}
+
+      <div class="side-card">
+        <div class="side-title"><span>OneCoder 站点矩阵</span></div>
+        <div class="eco-links">
+          <a href="https://www.coderli.com/" target="_blank" rel="noopener" class="eco-link">技术主博客</a>
+          <a href="https://wiki.coderli.com/" target="_blank" rel="noopener" class="eco-link">信奥知识库</a>
+          <a href="https://wiki.coderli.com/tools/" target="_blank" rel="noopener" class="eco-link">算法可视化工具</a>
+          <a href="https://oi.coderli.com/" target="_blank" rel="noopener" class="eco-link">信奥闯关台</a>
+        </div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script src="{{ "js/invest-tools.js" | relURL }}?v=20261220v9" defer></script>

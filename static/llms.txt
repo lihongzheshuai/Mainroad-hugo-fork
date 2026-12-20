@@ -1,0 +1,61 @@
+# 投资实验室 (invest.coderli.com) · OneCoder Invest
+
+> 基于 100% 公开免费数据的 A 股龙虎榜、公募重仓基金双向反查、多基金撞车检测、个股 99 分位极值预警与期货跨市场投研复盘平台。客观统计，不预测涨跌，不构成投资建议。
+
+- 最新同步时间：2026-12-20 12:30 (CST, UTC+8)
+- 当前数据规模：覆盖 3121 只公募重仓 A 股、13491 只活跃公募基金（连续 7 季度持仓）、37 家一线游资（近 30 交易日，最新 2026-12-18）、578 只机构专用龙虎榜标的。
+- 网站地图：https://invest.coderli.com/sitemap.xml
+- RSS 订阅：https://invest.coderli.com/index.xml
+- 指标口径说明：https://invest.coderli.com/about/
+
+## 免费在线数据查询工具（免登录 · 独立入口）
+
+- [工具箱总览](https://invest.coderli.com/tools/): 5 大免费 A 股公开数据查询工具合集
+- [查股票 · 公募重仓反查与连续加仓榜](https://invest.coderli.com/tools/stock-holdings/): 输入 A 股代码/名称查全量重仓公募基金、7 季度筹码趋势、连续多季加仓榜与单季增减仓排行
+- [查基金 / 基金经理前十大重仓股](https://invest.coderli.com/tools/fund-holdings/): 按基金代码/简称/经理查 1.3 万只基金最新前十大重仓股与环比调仓变动
+- [多基金持仓撞车 / 重合度检测器](https://invest.coderli.com/tools/fund-overlap/): 支持 2–6 只基金两两重仓重合率矩阵与等权穿透合并，排查伪分散风险
+- [顶级游资 & 机构专用席位龙虎榜雷达](https://invest.coderli.com/tools/youzi-radar/): 追踪近 5/15/30 日 37 家游资与机构专用席位，严分「该游资净额」与「该股总净额」，支持筛选共振与分歧
+- [全 A 收盘温度计与 99 分位异动榜](https://invest.coderli.com/tools/market-thermometer/): 全市场涨跌中位数、两市成交额与成交额/换手率/振幅 99 分位 Top 100 异动股
+
+## 固定日度与周末深度研报体系
+
+- [每日龙虎榜复盘](https://invest.coderli.com/categories/%E9%BE%99%E8%99%8E%E6%A6%9C/): 工作日 18:05 自动发布，含行业多空攻防与 208 家知名游资逐股对照
+- [强势股与重仓基金反查日报](https://invest.coderli.com/categories/%E5%9F%BA%E9%87%91/): 工作日 18:16 自动发布，按涨停/>8%/>5% 梯队反查押中热点的公募 Top 10
+- [收盘温度计与 99 分位个股预警](https://invest.coderli.com/categories/%E4%B8%AA%E8%82%A1%E9%A2%84%E8%AD%A6/): 工作日 18:25 自动发布，全 A 温度计、99 分位成交额/换手预警与放量新高共振
+- [周末深度周报（估值分位 / 游资图谱 / ETF 与公募归因）](https://invest.coderli.com/categories/%E5%91%A8%E6%9C%AB%E6%B7%B1%E5%BA%A6/): 每周六/日自动发布全 A 十年 PE/PB 分位、股债性价比 ERP、周度游资全景与 ETF 净申赎
+- [周末期货跨市场观察](https://invest.coderli.com/categories/%E6%9C%9F%E8%B4%A7%E8%A7%82%E5%AF%9F/): 每周日自动发布 IF/IH/IC/IM 升贴水基差、金铜/金银/螺矿比与 14 个核心商品动量
+- [顶级游资常青档案库（37 家席位）](https://invest.coderli.com/youzi/): 每日自动刷新各一线游资近 30 日战绩与偏好行业
+
+## 近期热门游资档案
+
+- [章盟主 龙虎榜操作记录](https://invest.coderli.com/youzi/zhangmengzhu/): 近30日上榜 239 次，累计净额 +38.09亿，偏好行业：制造业、信息技术、农林牧渔
+- [玉兰路 龙虎榜操作记录](https://invest.coderli.com/youzi/yulanlu/): 近30日上榜 63 次，累计净额 -2.70亿，偏好行业：制造业、信息技术、渔业
+- [山东帮 龙虎榜操作记录](https://invest.coderli.com/youzi/shandongbang/): 近30日上榜 36 次，累计净额 +1.25亿，偏好行业：制造业、信息技术
+- [湖里大道 龙虎榜操作记录](https://invest.coderli.com/youzi/hulidadao/): 近30日上榜 36 次，累计净额 -163万，偏好行业：制造业、其他制造业
+- [宁波桑田路 龙虎榜操作记录](https://invest.coderli.com/youzi/ningbosangtianlu/): 近30日上榜 33 次，累计净额 -1.82亿，偏好行业：制造业、信息技术、农副食品加工业
+- [作手新一 龙虎榜操作记录](https://invest.coderli.com/youzi/zuoshouxinyi/): 近30日上榜 31 次，累计净额 +3.22亿，偏好行业：制造业、信息技术
+- [杭州帮 龙虎榜操作记录](https://invest.coderli.com/youzi/hangzhoubang/): 近30日上榜 30 次，累计净额 +2.83亿，偏好行业：制造业、信息技术
+- [陈小群 龙虎榜操作记录](https://invest.coderli.com/youzi/chenxiaoqun/): 近30日上榜 29 次，累计净额 +1.84亿，偏好行业：零售业、制造业、建筑装饰、装修和其他建筑业
+- [思明南路 龙虎榜操作记录](https://invest.coderli.com/youzi/simingnanlu/): 近30日上榜 28 次，累计净额 -2671万，偏好行业：制造业、软件和信息技术服务业
+- [中山东路 龙虎榜操作记录](https://invest.coderli.com/youzi/zhongshandonglu/): 近30日上榜 26 次，累计净额 +2.99亿，偏好行业：制造业、半导体、信息技术
+
+## 最新研报目录
+
+- [周末深度｜A 股估值水位、大小盘风格与可转债温度计 (2026-12-19)](https://invest.coderli.com/post/weekly-valuation-2026-12-19/) (2026-12-19)
+- [周末深度｜A 股估值水位、大小盘风格与可转债温度计 (2026-12-12)](https://invest.coderli.com/post/weekly-valuation-2026-12-12/) (2026-12-12)
+- [周末深度｜龙虎榜与知名游资周度资金图谱 (2026-12-19)](https://invest.coderli.com/post/weekly-lhb-youzi-2026-12-19/) (2026-12-19)
+- [周末深度｜龙虎榜与知名游资周度资金图谱 (2026-12-12)](https://invest.coderli.com/post/weekly-lhb-youzi-2026-12-12/) (2026-12-12)
+- [周末期货观察｜四大股指基差与大宗商品跨市场信号 (2026-12-13)](https://invest.coderli.com/post/weekly-futures-macro-2026-12-13/) (2026-12-13)
+- [周末深度｜ETF 聪明钱流向与公募重仓归因周报 (2026-12-20)](https://invest.coderli.com/post/weekly-fund-etf-2026-12-20/) (2026-12-20)
+- [周末深度｜ETF 聪明钱流向与公募重仓归因周报 (2026-12-13)](https://invest.coderli.com/post/weekly-fund-etf-2026-12-13/) (2026-12-13)
+- [周末投资新闻分类汇总 (2026-04-26)](https://invest.coderli.com/post/news-weekend-2026-04-26/) (2026-04-26)
+- [周末投资新闻分类汇总 (2026-04-25)](https://invest.coderli.com/post/news-weekend-2026-04-25/) (2026-04-25)
+- [周末投资新闻分类汇总 (2026-04-19)](https://invest.coderli.com/post/news-weekend-2026-04-19/) (2026-04-19)
+- [周末投资新闻分类汇总 (2026-04-18)](https://invest.coderli.com/post/news-weekend-2026-04-18/) (2026-04-18)
+- [周末投资新闻分类汇总 (2026-04-06)](https://invest.coderli.com/post/news-weekend-2026-04-06/) (2026-04-06)
+
+## OneCoder 关联站点矩阵
+
+- [OneCoder 技术主博客](https://www.coderli.com/): Java / Spring Boot、MySQL / SQL 调优与 AI Agent 工程实战
+- [OneCoder 信奥 Wiki](https://wiki.coderli.com/): GESP 1~8 级考纲、真题题解与 6 大算法可视化工具
+- [OI-Game 信奥远征](https://oi.coderli.com/): 免费 240 关 GESP/CSP 在线闯关刷题与全真模考
