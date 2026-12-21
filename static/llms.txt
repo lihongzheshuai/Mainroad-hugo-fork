@@ -2,8 +2,8 @@
 
 > 基于 100% 公开免费数据的 A 股龙虎榜、公募重仓基金双向反查、多基金撞车检测、个股 99 分位极值预警与期货跨市场投研复盘平台。客观统计，不预测涨跌，不构成投资建议。
 
-- 最新同步时间：2026-12-21 13:49 (CST, UTC+8)
-- 当前数据规模：覆盖 3121 只公募重仓 A 股、13491 只活跃公募基金（连续 7 季度持仓）、54 家一线游资（近 30 交易日，最新 2026-12-18）、578 只机构专用龙虎榜标的。
+- 最新同步时间：2026-12-21 18:26 (CST, UTC+8)
+- 当前数据规模：覆盖 3121 只公募重仓 A 股、13491 只活跃公募基金（连续 7 季度持仓）、54 家一线游资（近 30 交易日，最新 2026-12-21）、590 只机构专用龙虎榜标的。
 - 网站地图：https://invest.coderli.com/sitemap.xml
 - RSS 订阅：https://invest.coderli.com/index.xml
 - 指标口径说明：https://invest.coderli.com/about/
@@ -30,16 +30,16 @@
 
 ## 近期热门游资档案
 
-- [章盟主 龙虎榜操作记录](https://invest.coderli.com/youzi/zhangmengzhu/): 近30日上榜 392 次，累计净额 +43.73亿，偏好行业：制造业、信息技术、软件和信息技术服务业
-- [国新北京分 龙虎榜操作记录](https://invest.coderli.com/youzi/guoxinbeijingfen/): 近30日上榜 167 次，累计净额 +20.20亿，偏好行业：制造业、信息技术、农林牧渔
-- [北京安贞门 龙虎榜操作记录](https://invest.coderli.com/youzi/beijinganzhenmen/): 近30日上榜 97 次，累计净额 +6.59亿，偏好行业：制造业、信息技术、软件和信息技术服务业
-- [腾得系(连云港巨龙南路) 龙虎榜操作记录](https://invest.coderli.com/youzi/tengdexi/): 近30日上榜 90 次，累计净额 +7.70亿，偏好行业：制造业、信息技术
-- [玉兰路 龙虎榜操作记录](https://invest.coderli.com/youzi/yulanlu/): 近30日上榜 63 次，累计净额 -2.70亿，偏好行业：制造业、信息技术、渔业
-- [湛江万豪世家 龙虎榜操作记录](https://invest.coderli.com/youzi/zhanjiangwanhaoshijia/): 近30日上榜 58 次，累计净额 +6.37亿，偏好行业：制造业、信息技术、软件和信息技术服务业
-- [上海东大名路 龙虎榜操作记录](https://invest.coderli.com/youzi/shanghaidongdaminglu/): 近30日上榜 46 次，累计净额 -1.47亿，偏好行业：未知、电子化学品
-- [混沌系(国泰海通上海分) 龙虎榜操作记录](https://invest.coderli.com/youzi/hundunxi/): 近30日上榜 44 次，累计净额 -2.09亿，偏好行业：制造业、信息技术、电机
-- [作手新一 龙虎榜操作记录](https://invest.coderli.com/youzi/zuoshouxinyi/): 近30日上榜 41 次，累计净额 +3.22亿，偏好行业：制造业、信息技术、文化传播
-- [山东帮 龙虎榜操作记录](https://invest.coderli.com/youzi/shandongbang/): 近30日上榜 36 次，累计净额 +1.25亿，偏好行业：制造业、信息技术
+- [章盟主 龙虎榜操作记录](https://invest.coderli.com/youzi/zhangmengzhu/): 近30日上榜 381 次，累计净额 +42.03亿，偏好行业：制造业、信息技术、软件和信息技术服务业
+- [国新北京分 龙虎榜操作记录](https://invest.coderli.com/youzi/guoxinbeijingfen/): 近30日上榜 168 次，累计净额 +19.90亿，偏好行业：制造业、信息技术、农林牧渔
+- [北京安贞门 龙虎榜操作记录](https://invest.coderli.com/youzi/beijinganzhenmen/): 近30日上榜 101 次，累计净额 +9.45亿，偏好行业：制造业、信息技术、软件和信息技术服务业
+- [腾得系(连云港巨龙南路) 龙虎榜操作记录](https://invest.coderli.com/youzi/tengdexi/): 近30日上榜 88 次，累计净额 +7.08亿，偏好行业：制造业、信息技术
+- [玉兰路 龙虎榜操作记录](https://invest.coderli.com/youzi/yulanlu/): 近30日上榜 62 次，累计净额 -2.26亿，偏好行业：制造业、信息技术、渔业
+- [湛江万豪世家 龙虎榜操作记录](https://invest.coderli.com/youzi/zhanjiangwanhaoshijia/): 近30日上榜 57 次，累计净额 +6.71亿，偏好行业：制造业、信息技术、商务服务
+- [混沌系(国泰海通上海分) 龙虎榜操作记录](https://invest.coderli.com/youzi/hundunxi/): 近30日上榜 46 次，累计净额 -148万，偏好行业：制造业、信息技术、电机
+- [上海东大名路 龙虎榜操作记录](https://invest.coderli.com/youzi/shanghaidongdaminglu/): 近30日上榜 45 次，累计净额 -1.42亿，偏好行业：未知、电子化学品
+- [作手新一 龙虎榜操作记录](https://invest.coderli.com/youzi/zuoshouxinyi/): 近30日上榜 41 次，累计净额 +3.43亿，偏好行业：制造业、信息技术、文化传播
+- [山东帮 龙虎榜操作记录](https://invest.coderli.com/youzi/shandongbang/): 近30日上榜 38 次，累计净额 +1.54亿，偏好行业：制造业、信息技术
 
 ## 最新研报目录
 
