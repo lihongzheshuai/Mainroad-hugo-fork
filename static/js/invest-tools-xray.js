@@ -169,7 +169,7 @@
             <strong>${esc(nm)}</strong> <span class="mono muted" style="font-size:12px;">${esc(sym)}</span>${emStockBadge(sym)}
             <div style="font-size:11.5px;color:var(--ink-muted);margin-top:2px;">${esc(ind)} · ${sigBadge(sig)}${topYz ? ` · ${esc(topYz)}` : ""}</div>
           </td>
-          <td class="num mono" title="${esc(latest)}" style="white-space:nowrap;">${isLatestEnd ? `<strong style="color:var(--brand);">${esc(latest)}</strong>` : `<span class="muted">${esc(latest)}</span>`}</td>
+          <td class="num mono" title="${esc(latest)}" style="white-space:nowrap;">${isLatestEnd ? `<strong style="color:var(--brand);">${esc(latest.slice(5))}</strong>` : `<span class="muted">${esc(latest.slice(5))}</span>`}</td>
           <td class="num mono"><strong>${days}天</strong></td>
           <td class="num mono ${clsNum(tot)}"><strong>${fmtWan(tot)}</strong></td>
           <td class="num mono ${clsNum(inst)}">${Math.abs(inst) >= 0.1 ? fmtWan(inst) : '<span class="muted">—</span>'}</td>

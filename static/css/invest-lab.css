@@ -809,6 +809,8 @@ ins.adsbygoogle[data-ad-status="unfilled"] {
 }
 .tools-table tbody tr:last-child td { border-bottom: none; }
 .tools-table .num { text-align: right; white-space: nowrap; }
+.tools-table-compact { font-size: 12.6px; }
+.tools-table-compact th, .tools-table-compact td { padding: 8px 7px; }
 .tools-table-clickable tbody tr { cursor: pointer; transition: background-color 120ms ease; }
 .tools-table-clickable tbody tr:hover { background: var(--bg-hover); }
 .tools-empty { text-align: center; padding: 24px 12px !important; color: var(--ink-muted); }
