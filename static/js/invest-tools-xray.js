@@ -17,9 +17,10 @@
 
   const xState = {
     // Tool 6: LHB Stock X-ray
-    lhbFilter: "all", // all | inst_buy | youzi_res | retail_trap | quant_dom
+    lhbFilter: "all", // all | latest | inst_buy | youzi_res | retail_trap | quant_dom
     lhbQuery: "",
     lhbSelected: "",
+    lhbSelectedDetail: null,
     lhbPage: 1,
     lhbSize: 25,
     // Tool 7: Full-History Fund Drift (100Q: 2001Q4-2026Q3) & Manager Multi-Fund
@@ -27,6 +28,7 @@
     driftFilter: "all", // all | steady | high_churn | big_shift
     driftQuery: "",
     driftSelected: "",
+    driftLastDiffRows: [],
     driftQFrom: -1, // resolved to 1-year ago (last - 4) once quarters load
     driftQTo: -1,   // resolved to latest quarter once quarters load
     driftMatWin: "8", // 8 | 12 | 20 | all
@@ -39,6 +41,13 @@
     mgrExpanded: "",
     mgrPage: 1,
     mgrSize: 25,
+    sort: {
+      lxlist: { key: "days", dir: "desc" },
+      lxdet: { key: "td", dir: "desc" },
+      drlist: { key: "rep", dir: "desc" },
+      drdiff: { key: "status", dir: "asc" },
+      mglist: { key: "avg", dir: "desc" },
+    },
   };
 
   const $ = (id) => document.getElementById(id);
@@ -81,11 +90,11 @@
     const { fetchJson } = core();
     if (!xCache.lhbIdx) {
       const tb = $("lx-list-tbody");
-      if (tb) tb.innerHTML = '<tr><td colspan="9" class="tools-empty">正在加载全年 187+ 交易日龙虎榜索引...</td></tr>';
+      if (tb) tb.innerHTML = '<tr><td colspan="10" class="tools-empty">正在加载全年 187+ 交易日龙虎榜索引...</td></tr>';
       xCache.lhbIdx = await fetchJson("lhb_stock_index.json");
       const spanEl = $("lx-span-hint");
       if (spanEl && xCache.lhbIdx) {
-        spanEl.textContent = `区间 ${xCache.lhbIdx.start} 至 ${xCache.lhbIdx.end}（${xCache.lhbIdx.days} 交易日 · ${xCache.lhbIdx.count} 只登榜股）`;
+        spanEl.textContent = `区间 ${xCache.lhbIdx.start} 至 ${xCache.lhbIdx.end}（${xCache.lhbIdx.days} 交易日 · ${xCache.lhbIdx.count} 只登榜股） · 点击任意表头可全量排序`;
       }
       const badge = $("tab-badge-lhbstock");
       if (badge && xCache.lhbIdx) badge.textContent = `${xCache.lhbIdx.days}日`;
@@ -96,20 +105,43 @@
   async function renderLhbStockList() {
     const idx = await ensureLhbStockIndex();
     if (!idx) return;
-    const { esc, fmtWan, clsNum, emStockBadge, renderPager } = core();
+    const { esc, fmtWan, clsNum, emStockBadge, renderPager, sortRows, syncSortHeaders } = core();
 
     const f = xState.lhbFilter;
     const q = (xState.lhbQuery || "").trim().toLowerCase();
     let rows = (idx.stocks || []).filter((r) => {
-      if (f !== "all" && r[12] !== f) return false;
-      if (q && !`${r[0]} ${r[1]} ${r[2]} ${r[11]}`.toLowerCase().includes(q)) return false;
+      if (f !== "all" && f !== "latest" && r[12] !== f) return false;
+      if (q && !`${r[0]} ${r[1]} ${r[2]} ${r[10]} ${r[11]}`.toLowerCase().includes(q)) return false;
       return true;
     });
 
-    if (f === "inst_buy") rows = rows.slice().sort((a, b) => (b[5] + b[6]) - (a[5] + a[6]));
-    else if (f === "youzi_res") rows = rows.slice().sort((a, b) => (b[5] + b[7]) - (a[5] + a[7]));
-    else if (f === "retail_trap") rows = rows.slice().sort((a, b) => b[9] - a[9]);
-    else if (f === "quant_dom") rows = rows.slice().sort((a, b) => Math.abs(b[8]) - Math.abs(a[8]));
+    syncSortHeaders("lxlist", xState.sort.lxlist);
+    if (xState.sort.lxlist && xState.sort.lxlist.key) {
+      rows = sortRows(
+        rows,
+        xState.sort.lxlist,
+        {
+          name: (r) => r[1] || r[0],
+          latest: (r) => r[10] || "",
+          days: (r) => Number(r[3] || 0),
+          tot: (r) => Number(r[4] || 0),
+          inst: (r) => Number(r[5] || 0),
+          nb: (r) => Number(r[6] || 0),
+          yz: (r) => Number(r[7] || 0),
+          quant: (r) => Number(r[8] || 0),
+          ret: (r) => Number(r[9] || 0),
+        },
+        (a, b) => (b[10] > a[10] ? 1 : b[10] < a[10] ? -1 : Math.abs(b[4] || 0) - Math.abs(a[4] || 0))
+      );
+    } else if (f === "inst_buy") {
+      rows = rows.slice().sort((a, b) => (b[5] + b[6]) - (a[5] + a[6]));
+    } else if (f === "youzi_res") {
+      rows = rows.slice().sort((a, b) => (b[5] + b[7]) - (a[5] + a[7]));
+    } else if (f === "retail_trap") {
+      rows = rows.slice().sort((a, b) => b[9] - a[9]);
+    } else if (f === "quant_dom") {
+      rows = rows.slice().sort((a, b) => Math.abs(b[8]) - Math.abs(a[8]));
+    }
 
     const total = rows.length;
     const totalPages = Math.max(1, Math.ceil(total / xState.lhbSize));
@@ -118,11 +150,11 @@
     const slice = rows.slice(offset, offset + xState.lhbSize);
 
     const cntEl = $("lx-list-count");
-    if (cntEl) cntEl.textContent = `全量匹配 ${total} 只（点击任意行解剖全年五方明细）`;
+    if (cntEl) cntEl.textContent = `全量匹配 ${total} 只（点击表头可按日期/净额排序 · 点击行解剖五方明细）`;
 
     const tbody = $("lx-list-tbody");
     if (!slice.length) {
-      tbody.innerHTML = '<tr><td colspan="9" class="tools-empty">当前筛选条件下暂无登榜个股</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="10" class="tools-empty">当前筛选条件下暂无登榜个股</td></tr>';
       renderPager("lx-list-pager", 0, 1, xState.lhbSize, () => {}, () => {});
       return;
     }
@@ -130,13 +162,15 @@
     tbody.innerHTML = slice
       .map((r, i) => {
         const [sym, nm, ind, days, tot, inst, nb, yz, quant, ret, latest, topYz, sig] = r;
+        const isLatestEnd = idx.end && latest === idx.end;
         return `<tr data-lx-pick="${esc(sym)}">
           <td class="mono muted">${offset + i + 1}</td>
           <td>
             <strong>${esc(nm)}</strong> <span class="mono muted" style="font-size:12px;">${esc(sym)}</span>${emStockBadge(sym)}
             <div style="font-size:11.5px;color:var(--ink-muted);margin-top:2px;">${esc(ind)} · ${sigBadge(sig)}${topYz ? ` · ${esc(topYz)}` : ""}</div>
           </td>
-          <td class="num mono"><strong>${days}天</strong><div style="font-size:11px;color:var(--ink-muted);">${esc(latest.slice(5))}</div></td>
+          <td class="num mono" title="${esc(latest)}" style="white-space:nowrap;">${isLatestEnd ? `<strong style="color:var(--brand);">${esc(latest)}</strong>` : `<span class="muted">${esc(latest)}</span>`}</td>
+          <td class="num mono"><strong>${days}天</strong></td>
           <td class="num mono ${clsNum(tot)}"><strong>${fmtWan(tot)}</strong></td>
           <td class="num mono ${clsNum(inst)}">${Math.abs(inst) >= 0.1 ? fmtWan(inst) : '<span class="muted">—</span>'}</td>
           <td class="num mono ${clsNum(nb)}">${Math.abs(nb) >= 0.1 ? fmtWan(nb) : '<span class="muted">—</span>'}</td>
@@ -240,8 +274,34 @@
       seatStrip.hidden = true;
     }
 
-    $("lx-d-tl-hint").textContent = `按日期倒序展示全部 ${detail.tl.length} 次龙虎榜博弈明细`;
-    $("lx-d-tbody").innerHTML = (detail.tl || [])
+    xState.lhbSelectedDetail = detail;
+    $("lx-d-tl-hint").textContent = `全部 ${detail.tl.length} 次龙虎榜博弈明细（点击表头可按日期或五方净额排序）`;
+    renderLhbDetailTimeline();
+
+    trackToolUse("lhbstock");
+    updateUrl();
+  }
+
+  function renderLhbDetailTimeline() {
+    const detail = xState.lhbSelectedDetail;
+    if (!detail) return;
+    const { esc, fmtWan, clsNum, sortRows, syncSortHeaders } = core();
+    syncSortHeaders("lxdet", xState.sort.lxdet);
+    const rows = sortRows(
+      detail.tl || [],
+      xState.sort.lxdet,
+      {
+        td: (row) => row[0] || "",
+        tot: (row) => Number(row[1] || 0),
+        inst: (row) => Number(row[2] || 0),
+        nb: (row) => Number(row[3] || 0),
+        yz: (row) => Number(row[4] || 0),
+        quant: (row) => Number(row[5] || 0),
+        ret: (row) => Number(row[6] || 0),
+      },
+      (a, b) => (b[0] > a[0] ? 1 : b[0] < a[0] ? -1 : 0)
+    );
+    $("lx-d-tbody").innerHTML = rows
       .map((row) => {
         const [td, tot, inst, nb, yz, quant, ret, rsn, seats] = row;
         const chips = (seats || []).map(([c, l, a]) => seatChip(c, l, a)).join(" ");
@@ -260,9 +320,6 @@
         </tr>`;
       })
       .join("");
-
-    trackToolUse("lhbstock");
-    updateUrl();
   }
 
   function clearLhbStockDetail() {
@@ -390,7 +447,7 @@
   async function renderDriftFundList() {
     const idx = await ensureDriftIndex();
     if (!idx) return;
-    const { esc, renderPager } = core();
+    const { esc, renderPager, sortRows, syncSortHeaders } = core();
 
     const qs = idx.quarters || [];
     const iFrom = xState.driftQFrom;
@@ -457,16 +514,27 @@
       enriched.push({ r, ov, rep, kept });
     }
 
-    if (f === "steady") enriched.sort((a, b) => b.ov - a.ov || a.rep - b.rep);
-    else if (f === "high_churn") enriched.sort((a, b) => b.rep - a.rep || a.ov - b.ov);
-    else if (f === "big_shift") enriched.sort((a, b) => a.ov - b.ov || b.rep - a.rep);
-    else enriched.sort((a, b) => b.rep - a.rep || a.ov - b.ov || b.r[6] - a.r[6]);
+    syncSortHeaders("drlist", xState.sort.drlist);
+    const sortedEnriched = sortRows(
+      enriched,
+      xState.sort.drlist,
+      {
+        fn: (x) => x.r[1] || x.r[0],
+        mgr: (x) => x.r[3] || "",
+        ov: (x) => x.ov,
+        rep: (x) => x.rep,
+        qc: (x) => Number(x.r[4] || 0),
+        ch7: (x) => Number(x.r[6] || 0),
+        sc: (x) => ({ steady: 1, balanced: 2, active: 3, high_churn: 4 }[x.r[11]] || 9),
+      },
+      (a, b) => b.rep - a.rep || a.ov - b.ov || b.r[6] - a.r[6]
+    );
 
-    const total = enriched.length;
+    const total = sortedEnriched.length;
     const totalPages = Math.max(1, Math.ceil(total / xState.driftSize));
     if (xState.driftPage > totalPages) xState.driftPage = totalPages;
     const offset = (xState.driftPage - 1) * xState.driftSize;
-    const slice = enriched.slice(offset, offset + xState.driftSize);
+    const slice = sortedEnriched.slice(offset, offset + xState.driftSize);
 
     const hintEl = $("dr-list-count");
     if (hintEl) hintEl.textContent = `${qFromLbl}→${qToLbl} 均在管且披露持仓的主动基共 ${total} 只（点击查全历史逐股对比）`;
@@ -647,9 +715,10 @@
       ? `新进 ${newCnt} 只 · 保留 ${keptCnt} 只 · 退出 ${exitCnt} 只（点击股票查公募重仓）`
       : `该基金历史覆盖 ${fQs[0]} ～ ${fQs[fQs.length - 1]}`;
 
-    diffRows.sort((a, b) => a.order - b.order || b.vt - a.vt || b.vf - a.vf);
+    xState.driftLastDiffRows = hasBoth ? diffRows : [];
     const diffTbody = $("dr-diff-tbody");
     if (!hasBoth || !diffRows.length) {
+      core().syncSortHeaders("drdiff", xState.sort.drdiff);
       const firstQ = fQs[0] || "";
       const lastQ = fQs[fQs.length - 1] || "";
       diffTbody.innerHTML = `<tr><td colspan="5" class="tools-empty">
@@ -670,29 +739,7 @@
         });
       }
     } else {
-      diffTbody.innerHTML = diffRows
-        .map((x) => {
-          const badge =
-            x.status === "new" ? '<span class="tools-sig-res">🆕 新进前十</span>'
-            : x.status === "exit" ? '<span class="tools-sig-exit">🚪 退出前十</span>'
-            : x.status === "add" ? '<span class="tools-sig-inst">📈 留存增持</span>'
-            : x.status === "cut" ? '<span class="tools-sig-quant">📉 留存减持</span>'
-            : '<span class="tools-pill-sm">🔒 持平</span>';
-          const dCls = x.delta > 0.05 ? "up" : x.delta < -0.05 ? "down" : "muted";
-          const dTxt = x.delta > 0.05 ? `+${x.delta.toFixed(2)}%` : x.delta < -0.05 ? `${x.delta.toFixed(2)}%` : "0.00%";
-          return `<tr>
-            <td>
-              <button type="button" class="tools-inline-link" data-dr-stock="${esc(x.sym)}">${esc(x.snm)}</button>
-              <span class="mono muted" style="font-size:11.5px;">${esc(x.sym)}</span>
-              <span class="tools-pill-sm">${esc(x.sind)}</span>
-            </td>
-            <td class="num mono">${x.vf > 0 ? x.vf.toFixed(2) + "%" : '<span class="muted">—</span>'}</td>
-            <td class="num mono"><strong>${x.vt > 0 ? x.vt.toFixed(2) + "%" : '<span class="muted">—</span>'}</strong></td>
-            <td class="num mono ${dCls}"><strong>${dTxt}</strong></td>
-            <td>${badge}</td>
-          </tr>`;
-        })
-        .join("");
+      renderDriftDiffTable();
     }
 
     // Build retention heatmap matrix according to selected window (8 / 12 / 20 / all)
@@ -773,7 +820,7 @@
       requestAnimationFrame(() => { matWrap.scrollLeft = matWrap.scrollWidth; });
     }
 
-    document.querySelectorAll("#dr-diff-tbody [data-dr-stock], #dr-mat-tbody [data-dr-stock]").forEach((btn) => {
+    document.querySelectorAll("#dr-mat-tbody [data-dr-stock]").forEach((btn) => {
       btn.addEventListener("click", async () => {
         await switchTab("fund", { skipUrl: true });
         await selectStock(btn.dataset.drStock);
@@ -782,6 +829,55 @@
 
     if (!opts || !opts.skipTrack) trackToolUse("drift");
     updateUrl();
+  }
+
+  function renderDriftDiffTable() {
+    const { esc, sortRows, syncSortHeaders, switchTab, selectStock } = core();
+    const diffRows = xState.driftLastDiffRows || [];
+    const diffTbody = $("dr-diff-tbody");
+    if (!diffTbody || !diffRows.length) return;
+    syncSortHeaders("drdiff", xState.sort.drdiff);
+    const sorted = sortRows(
+      diffRows,
+      xState.sort.drdiff,
+      {
+        snm: (x) => x.snm || x.sym,
+        vf: (x) => x.vf,
+        vt: (x) => x.vt,
+        delta: (x) => x.delta,
+        status: (x) => x.order,
+      },
+      (a, b) => a.order - b.order || b.vt - a.vt || b.vf - a.vf
+    );
+    diffTbody.innerHTML = sorted
+      .map((x) => {
+        const badge =
+          x.status === "new" ? '<span class="tools-sig-res">🆕 新进前十</span>'
+          : x.status === "exit" ? '<span class="tools-sig-exit">🚪 退出前十</span>'
+          : x.status === "add" ? '<span class="tools-sig-inst">📈 留存增持</span>'
+          : x.status === "cut" ? '<span class="tools-sig-quant">📉 留存减持</span>'
+          : '<span class="tools-pill-sm">🔒 持平</span>';
+        const dCls = x.delta > 0.05 ? "up" : x.delta < -0.05 ? "down" : "muted";
+        const dTxt = x.delta > 0.05 ? `+${x.delta.toFixed(2)}%` : x.delta < -0.05 ? `${x.delta.toFixed(2)}%` : "0.00%";
+        return `<tr>
+          <td>
+            <button type="button" class="tools-inline-link" data-dr-stock="${esc(x.sym)}">${esc(x.snm)}</button>
+            <span class="mono muted" style="font-size:11.5px;">${esc(x.sym)}</span>
+            <span class="tools-pill-sm">${esc(x.sind)}</span>
+          </td>
+          <td class="num mono">${x.vf > 0 ? x.vf.toFixed(2) + "%" : '<span class="muted">—</span>'}</td>
+          <td class="num mono"><strong>${x.vt > 0 ? x.vt.toFixed(2) + "%" : '<span class="muted">—</span>'}</strong></td>
+          <td class="num mono ${dCls}"><strong>${dTxt}</strong></td>
+          <td>${badge}</td>
+        </tr>`;
+      })
+      .join("");
+    diffTbody.querySelectorAll("[data-dr-stock]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        await switchTab("fund", { skipUrl: true });
+        await selectStock(btn.dataset.drStock);
+      });
+    });
   }
 
   function clearDriftFundDetail() {
@@ -795,7 +891,7 @@
   async function renderMgrMultiList() {
     const data = await ensureMgrMulti();
     if (!data) return;
-    const { esc, renderPager, openOverlapWithFunds } = core();
+    const { esc, renderPager, openOverlapWithFunds, sortRows, syncSortHeaders } = core();
 
     const f = xState.mgrFilter;
     const q = (xState.mgrQuery || "").trim().toLowerCase();
@@ -810,7 +906,18 @@
       return true;
     });
 
-    if (f === "low") rows = rows.slice().sort((a, b) => a.avg - b.avg || b.cnt - a.cnt);
+    syncSortHeaders("mglist", xState.sort.mglist);
+    rows = sortRows(
+      rows,
+      xState.sort.mglist,
+      {
+        m: (x) => x.m || "",
+        cnt: (x) => Number(x.cnt || 0),
+        avg: (x) => Number(x.avg || 0),
+        max: (x) => Number(x.max || 0),
+      },
+      (a, b) => b.avg - a.avg || b.cnt - a.cnt
+    );
 
     const total = rows.length;
     const totalPages = Math.max(1, Math.ceil(total / xState.mgrSize));
@@ -953,6 +1060,12 @@
       btn.addEventListener("click", () => {
         xState.lhbFilter = btn.dataset.lxFilter;
         xState.lhbPage = 1;
+        if (xState.lhbFilter === "latest") xState.sort.lxlist = { key: "latest", dir: "desc" };
+        else if (xState.lhbFilter === "all") xState.sort.lxlist = { key: "days", dir: "desc" };
+        else if (xState.lhbFilter === "inst_buy") xState.sort.lxlist = { key: "inst", dir: "desc" };
+        else if (xState.lhbFilter === "youzi_res") xState.sort.lxlist = { key: "yz", dir: "desc" };
+        else if (xState.lhbFilter === "quant_dom") xState.sort.lxlist = { key: "quant", dir: "desc" };
+        else if (xState.lhbFilter === "retail_trap") xState.sort.lxlist = { key: "ret", dir: "desc" };
         document.querySelectorAll("[data-lx-filter]").forEach((b) => b.classList.toggle("active", b === btn));
         if (xState.lhbSelected) clearLhbStockDetail();
         renderLhbStockList();
@@ -976,6 +1089,9 @@
       btn.addEventListener("click", () => {
         xState.driftFilter = btn.dataset.drFilter;
         xState.driftPage = 1;
+        if (xState.driftFilter === "steady") xState.sort.drlist = { key: "ov", dir: "desc" };
+        else if (xState.driftFilter === "big_shift") xState.sort.drlist = { key: "ov", dir: "asc" };
+        else xState.sort.drlist = { key: "rep", dir: "desc" };
         document.querySelectorAll("[data-dr-filter]").forEach((b) => b.classList.toggle("active", b === btn));
         if (xState.driftSelected) clearDriftFundDetail();
         renderDriftFundList();
@@ -1062,6 +1178,7 @@
         xState.mgrFilter = btn.dataset.mgFilter;
         xState.mgrPage = 1;
         xState.mgrExpanded = "";
+        xState.sort.mglist = { key: "avg", dir: xState.mgrFilter === "low" ? "asc" : "desc" };
         document.querySelectorAll("[data-mg-filter]").forEach((b) => b.classList.toggle("active", b === btn));
         renderMgrMultiList();
       });
@@ -1072,6 +1189,16 @@
         xState.mgrPage = 1;
         renderMgrMultiList();
       });
+    }
+
+    // Bind clickable column-header sorting for all 5 X-ray / Drift tables
+    const { bindSortTable } = core();
+    if (bindSortTable) {
+      bindSortTable("lxlist", () => xState.sort.lxlist, () => { xState.lhbPage = 1; renderLhbStockList(); }, ["name"]);
+      bindSortTable("lxdet", () => xState.sort.lxdet, () => renderLhbDetailTimeline(), []);
+      bindSortTable("drlist", () => xState.sort.drlist, () => { xState.driftPage = 1; renderDriftFundList(); }, ["fn", "mgr", "sc"]);
+      bindSortTable("drdiff", () => xState.sort.drdiff, () => renderDriftDiffTable(), ["snm", "status"]);
+      bindSortTable("mglist", () => xState.sort.mglist, () => { xState.mgrPage = 1; renderMgrMultiList(); }, ["m"]);
     }
 
     document.addEventListener("click", (e) => {

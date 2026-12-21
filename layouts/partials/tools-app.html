@@ -161,11 +161,11 @@
               <thead>
                 <tr>
                   <th style="width:48px;">#</th>
-                  <th>基金代码 / 名称（点击查持仓）</th>
-                  <th>类型</th>
-                  <th>基金经理</th>
-                  <th class="num">持仓占比</th>
-                  <th class="num">较上期</th>
+                  <th class="th-sort" data-sort-tbl="fd" data-sort-key="fn" title="点击按基金名称排序">基金代码 / 名称（点击查持仓）</th>
+                  <th class="th-sort" data-sort-tbl="fd" data-sort-key="ftype" title="点击按类型排序">类型</th>
+                  <th class="th-sort" data-sort-tbl="fd" data-sort-key="mgr" title="点击按基金经理排序">基金经理</th>
+                  <th class="num th-sort" data-sort-tbl="fd" data-sort-key="ratio" title="点击按持仓占比排序">持仓占比</th>
+                  <th class="num th-sort" data-sort-tbl="fd" data-sort-key="diff" title="点击按较上期变化排序">较上期</th>
                 </tr>
               </thead>
               <tbody id="fd-tbody"></tbody>
@@ -196,12 +196,12 @@
               <thead>
                 <tr>
                   <th style="width:48px;">#</th>
-                  <th>股票</th>
-                  <th>行业</th>
-                  <th class="num">重仓基金数</th>
-                  <th class="num">增减变化</th>
-                  <th class="num">最高单基占比</th>
-                  <th class="num">最新收盘 / 涨跌</th>
+                  <th class="th-sort" data-sort-tbl="rank" data-sort-key="name" title="点击按股票排序">股票</th>
+                  <th class="th-sort" data-sort-tbl="rank" data-sort-key="ind" title="点击按行业排序">行业</th>
+                  <th class="num th-sort" data-sort-tbl="rank" data-sort-key="cnt" title="点击按重仓基金数排序">重仓基金数</th>
+                  <th class="num th-sort" data-sort-tbl="rank" data-sort-key="diff" title="点击按增减变化排序">增减变化</th>
+                  <th class="num th-sort" data-sort-tbl="rank" data-sort-key="maxR" title="点击按最高单基占比排序">最高单基占比</th>
+                  <th class="num th-sort" data-sort-tbl="rank" data-sort-key="chg" title="点击按最新涨跌幅排序">最新收盘 / 涨跌</th>
                 </tr>
               </thead>
               <tbody id="fund-rank-tbody"></tbody>
@@ -268,10 +268,10 @@
               <thead>
                 <tr>
                   <th style="width:42px;">#</th>
-                  <th>重仓股票</th>
-                  <th>行业</th>
-                  <th class="num">占基金净值比</th>
-                  <th class="num">较上期变化</th>
+                  <th class="th-sort" data-sort-tbl="fh" data-sort-key="name" title="点击按股票排序">重仓股票</th>
+                  <th class="th-sort" data-sort-tbl="fh" data-sort-key="ind" title="点击按行业排序">行业</th>
+                  <th class="num th-sort" data-sort-tbl="fh" data-sort-key="ratio" title="点击按占基金净值比排序">占基金净值比</th>
+                  <th class="num th-sort" data-sort-tbl="fh" data-sort-key="diff" title="点击按较上期变化排序">较上期变化</th>
                   <th>双向穿透</th>
                 </tr>
               </thead>
@@ -291,11 +291,11 @@
               <thead>
                 <tr>
                   <th style="width:48px;">#</th>
-                  <th>基金代码 / 名称</th>
-                  <th>类型</th>
-                  <th>基金经理</th>
-                  <th>头号重仓股</th>
-                  <th class="num">前十占比合计</th>
+                  <th class="th-sort" data-sort-tbl="fhold" data-sort-key="fn" title="点击按基金名称排序">基金代码 / 名称</th>
+                  <th class="th-sort" data-sort-tbl="fhold" data-sort-key="ftype" title="点击按基金类型排序">类型</th>
+                  <th class="th-sort" data-sort-tbl="fhold" data-sort-key="mgr" title="点击按基金经理排序">基金经理</th>
+                  <th class="th-sort" data-sort-tbl="fhold" data-sort-key="top1" title="点击按头号重仓股排序">头号重仓股</th>
+                  <th class="num th-sort" data-sort-tbl="fhold" data-sort-key="sum10" title="点击按前十占比合计排序">前十占比合计</th>
                 </tr>
               </thead>
               <tbody id="fhold-list-tbody"></tbody>
@@ -358,9 +358,9 @@
               <thead>
                 <tr>
                   <th style="width:42px;">#</th>
-                  <th>股票 / 行业</th>
-                  <th class="num">重合基金数</th>
-                  <th class="num">等权穿透占比</th>
+                  <th class="th-sort" data-sort-tbl="ov" data-sort-key="name" title="点击按股票排序">股票 / 行业</th>
+                  <th class="num th-sort" data-sort-tbl="ov" data-sort-key="hits" title="点击按重合基金数排序">重合基金数</th>
+                  <th class="num th-sort" data-sort-tbl="ov" data-sort-key="avgRatio" title="点击按等权穿透占比排序">等权穿透占比</th>
                   <th>命中明细（各基金权重）</th>
                   <th>反查</th>
                 </tr>
@@ -423,12 +423,12 @@
             <table class="tools-table">
               <thead>
                 <tr>
-                  <th>日期</th>
-                  <th>股票 / 行业</th>
-                  <th>游资 / 席位</th>
-                  <th class="num">该游资净额</th>
-                  <th class="num">该股总净额</th>
-                  <th class="num">同日机构</th>
+                  <th class="th-sort" data-sort-tbl="yz" data-sort-key="td" title="点击按上榜日期排序">日期</th>
+                  <th class="th-sort" data-sort-tbl="yz" data-sort-key="sname" title="点击按股票排序">股票 / 行业</th>
+                  <th class="th-sort" data-sort-tbl="yz" data-sort-key="yzName" title="点击按游资席位排序">游资 / 席位</th>
+                  <th class="num th-sort" data-sort-tbl="yz" data-sort-key="yzNet" title="点击按该游资净额排序">该游资净额</th>
+                  <th class="num th-sort" data-sort-tbl="yz" data-sort-key="stNet" title="点击按该股总净额排序">该股总净额</th>
+                  <th class="num th-sort" data-sort-tbl="yz" data-sort-key="instNet" title="点击按同日机构净额排序">同日机构</th>
                   <th>操作</th>
                 </tr>
               </thead>
@@ -464,12 +464,12 @@
               <thead>
                 <tr>
                   <th style="width:48px;">#</th>
-                  <th>股票 / 行业</th>
-                  <th class="num">区间机构净额</th>
-                  <th class="num">上榜次数</th>
-                  <th class="num">最近上榜</th>
-                  <th class="num">最新涨跌</th>
-                  <th class="num">公募重仓</th>
+                  <th class="th-sort" data-sort-tbl="inst" data-sort-key="name" title="点击按股票排序">股票 / 行业</th>
+                  <th class="num th-sort" data-sort-tbl="inst" data-sort-key="net" title="点击按区间机构净额排序">区间机构净额</th>
+                  <th class="num th-sort" data-sort-tbl="inst" data-sort-key="hits" title="点击按上榜次数排序">上榜次数</th>
+                  <th class="num th-sort" data-sort-tbl="inst" data-sort-key="lastD" title="点击按最近上榜日期排序">最近上榜</th>
+                  <th class="num th-sort" data-sort-tbl="inst" data-sort-key="chg" title="点击按最新涨跌排序">最新涨跌</th>
+                  <th class="num th-sort" data-sort-tbl="inst" data-sort-key="fcnt" title="点击按公募重仓数排序">公募重仓</th>
                 </tr>
               </thead>
               <tbody id="inst-tbody"></tbody>
@@ -498,12 +498,12 @@
           <table class="tools-table">
             <thead>
               <tr>
-                <th>交易日</th>
-                <th class="num">上涨</th>
-                <th class="num">下跌</th>
-                <th class="num">平盘</th>
-                <th class="num">涨跌幅中位数</th>
-                <th class="num">两市成交额</th>
+                <th class="th-sort" data-sort-tbl="thtrend" data-sort-key="d" title="点击按交易日排序">交易日</th>
+                <th class="num th-sort" data-sort-tbl="thtrend" data-sort-key="up" title="点击按上涨家数排序">上涨</th>
+                <th class="num th-sort" data-sort-tbl="thtrend" data-sort-key="dn" title="点击按下跌家数排序">下跌</th>
+                <th class="num th-sort" data-sort-tbl="thtrend" data-sort-key="fl" title="点击按平盘家数排序">平盘</th>
+                <th class="num th-sort" data-sort-tbl="thtrend" data-sort-key="med" title="点击按涨跌幅中位数排序">涨跌幅中位数</th>
+                <th class="num th-sort" data-sort-tbl="thtrend" data-sort-key="amt" title="点击按两市成交额排序">两市成交额</th>
               </tr>
             </thead>
             <tbody id="th-trend-tbody"></tbody>
@@ -526,13 +526,13 @@
             <thead>
               <tr>
                 <th style="width:48px;">#</th>
-                <th>股票 / 行业</th>
-                <th class="num">收盘价</th>
-                <th class="num">涨跌幅</th>
-                <th class="num">成交额(亿)</th>
-                <th class="num">换手率</th>
-                <th class="num">振幅</th>
-                <th class="num">公募重仓</th>
+                <th class="th-sort" data-sort-tbl="thlist" data-sort-key="name" title="点击按股票排序">股票 / 行业</th>
+                <th class="num th-sort" data-sort-tbl="thlist" data-sort-key="cp" title="点击按收盘价排序">收盘价</th>
+                <th class="num th-sort" data-sort-tbl="thlist" data-sort-key="chg" title="点击按涨跌幅排序">涨跌幅</th>
+                <th class="num th-sort" data-sort-tbl="thlist" data-sort-key="amt" title="点击按成交额排序">成交额(亿)</th>
+                <th class="num th-sort" data-sort-tbl="thlist" data-sort-key="trn" title="点击按换手率排序">换手率</th>
+                <th class="num th-sort" data-sort-tbl="thlist" data-sort-key="amp" title="点击按振幅排序">振幅</th>
+                <th class="num th-sort" data-sort-tbl="thlist" data-sort-key="fcnt" title="点击按公募重仓数排序">公募重仓</th>
               </tr>
             </thead>
             <tbody id="th-list-tbody"></tbody>
@@ -614,11 +614,11 @@
               <table class="tools-table">
                 <thead>
                   <tr>
-                    <th>重仓股票 / 行业</th>
-                    <th class="num mono" id="dr-diff-th-from">起始季</th>
-                    <th class="num mono" id="dr-diff-th-to">结束季</th>
-                    <th class="num">仓位变动</th>
-                    <th>变动状态</th>
+                    <th class="th-sort" data-sort-tbl="drdiff" data-sort-key="snm" title="点击按股票排序">重仓股票 / 行业</th>
+                    <th class="num mono th-sort" data-sort-tbl="drdiff" data-sort-key="vf" id="dr-diff-th-from" title="点击按起始季占比排序">起始季</th>
+                    <th class="num mono th-sort" data-sort-tbl="drdiff" data-sort-key="vt" id="dr-diff-th-to" title="点击按结束季占比排序">结束季</th>
+                    <th class="num th-sort" data-sort-tbl="drdiff" data-sort-key="delta" title="点击按仓位变动排序">仓位变动</th>
+                    <th class="th-sort" data-sort-tbl="drdiff" data-sort-key="status" title="点击按变动状态排序">变动状态</th>
                   </tr>
                 </thead>
                 <tbody id="dr-diff-tbody"></tbody>
@@ -653,13 +653,13 @@
                 <thead>
                   <tr>
                     <th style="width:44px;">#</th>
-                    <th>基金名称 / 类型</th>
-                    <th>基金经理</th>
-                    <th class="num" id="dr-th-overlap">区间重合度</th>
-                    <th class="num" id="dr-th-replaced">区间新进</th>
-                    <th class="num">历史季数</th>
-                    <th class="num">近7季换手</th>
-                    <th>风格画像</th>
+                    <th class="th-sort" data-sort-tbl="drlist" data-sort-key="fn" title="点击按基金名称排序">基金名称 / 类型</th>
+                    <th class="th-sort" data-sort-tbl="drlist" data-sort-key="mgr" title="点击按基金经理排序">基金经理</th>
+                    <th class="num th-sort" data-sort-tbl="drlist" data-sort-key="ov" id="dr-th-overlap" title="点击按区间重合度排序">区间重合度</th>
+                    <th class="num th-sort" data-sort-tbl="drlist" data-sort-key="rep" id="dr-th-replaced" title="点击按区间新进股数排序">区间新进</th>
+                    <th class="num th-sort" data-sort-tbl="drlist" data-sort-key="qc" title="点击按历史季数排序">历史季数</th>
+                    <th class="num th-sort" data-sort-tbl="drlist" data-sort-key="ch7" title="点击按近7季换手排序">近7季换手</th>
+                    <th class="th-sort" data-sort-tbl="drlist" data-sort-key="sc" title="点击按风格画像排序">风格画像</th>
                   </tr>
                 </thead>
                 <tbody id="dr-list-tbody"></tbody>
@@ -697,10 +697,10 @@
               <thead>
                 <tr>
                   <th style="width:44px;">#</th>
-                  <th>基金经理</th>
-                  <th class="num">去重基数</th>
-                  <th class="num">平均重合率</th>
-                  <th>最高两两重合</th>
+                  <th class="th-sort" data-sort-tbl="mglist" data-sort-key="m" title="点击按基金经理排序">基金经理</th>
+                  <th class="num th-sort" data-sort-tbl="mglist" data-sort-key="cnt" title="点击按去重基数排序">去重基数</th>
+                  <th class="num th-sort" data-sort-tbl="mglist" data-sort-key="avg" title="点击按平均重合率排序">平均重合率</th>
+                  <th class="th-sort" data-sort-tbl="mglist" data-sort-key="max" title="点击按最高两两重合率排序">最高两两重合</th>
                   <th class="num">操作</th>
                 </tr>
               </thead>
@@ -727,6 +727,7 @@
 
         <div class="tools-subtabs" style="margin-top:10px;">
           <button type="button" class="pill-btn active" data-lx-filter="all">📊 全年最活跃榜</button>
+          <button type="button" class="pill-btn" data-lx-filter="latest">📅 最近上榜</button>
           <button type="button" class="pill-btn" data-lx-filter="inst_buy">🏛️ 机构+北向吸筹榜</button>
           <button type="button" class="pill-btn" data-lx-filter="youzi_res">🔥 机构×游资共振榜</button>
           <button type="button" class="pill-btn" data-lx-filter="quant_dom">🤖 量化高频主导榜</button>
@@ -763,13 +764,13 @@
             <table class="tools-table">
               <thead>
                 <tr>
-                  <th>交易日</th>
-                  <th class="num">当日总净额</th>
-                  <th class="num">机构专用</th>
-                  <th class="num">北向通道</th>
-                  <th class="num">知名游资</th>
-                  <th class="num">量化外资</th>
-                  <th class="num">拉萨散户</th>
+                  <th class="th-sort" data-sort-tbl="lxdet" data-sort-key="td" title="点击按交易日排序">交易日</th>
+                  <th class="num th-sort" data-sort-tbl="lxdet" data-sort-key="tot" title="点击按当日总净额排序">当日总净额</th>
+                  <th class="num th-sort" data-sort-tbl="lxdet" data-sort-key="inst" title="点击按机构专用净额排序">机构专用</th>
+                  <th class="num th-sort" data-sort-tbl="lxdet" data-sort-key="nb" title="点击按北向通道净额排序">北向通道</th>
+                  <th class="num th-sort" data-sort-tbl="lxdet" data-sort-key="yz" title="点击按知名游资净额排序">知名游资</th>
+                  <th class="num th-sort" data-sort-tbl="lxdet" data-sort-key="quant" title="点击按量化外资净额排序">量化外资</th>
+                  <th class="num th-sort" data-sort-tbl="lxdet" data-sort-key="ret" title="点击按拉萨散户净额排序">拉萨散户</th>
                   <th>核心命中席位与上榜原因</th>
                 </tr>
               </thead>
@@ -789,14 +790,15 @@
               <thead>
                 <tr>
                   <th style="width:44px;">#</th>
-                  <th>股票 / 行业 / 诊断标签</th>
-                  <th class="num">上榜天数</th>
-                  <th class="num">全年总净额</th>
-                  <th class="num">机构专用</th>
-                  <th class="num">北向通道</th>
-                  <th class="num">知名游资</th>
-                  <th class="num">量化外资</th>
-                  <th class="num">拉萨散户</th>
+                  <th class="th-sort" data-sort-tbl="lxlist" data-sort-key="name" title="点击按股票排序">股票 / 行业 / 诊断标签</th>
+                  <th class="num th-sort" data-sort-tbl="lxlist" data-sort-key="latest" title="点击按最近一次上榜日期排序">最近上榜</th>
+                  <th class="num th-sort" data-sort-tbl="lxlist" data-sort-key="days" title="点击按全年上榜天数排序">上榜天数</th>
+                  <th class="num th-sort" data-sort-tbl="lxlist" data-sort-key="tot" title="点击按全年总净额排序">全年总净额</th>
+                  <th class="num th-sort" data-sort-tbl="lxlist" data-sort-key="inst" title="点击按机构专用累计净额排序">机构专用</th>
+                  <th class="num th-sort" data-sort-tbl="lxlist" data-sort-key="nb" title="点击按北向通道累计净额排序">北向通道</th>
+                  <th class="num th-sort" data-sort-tbl="lxlist" data-sort-key="yz" title="点击按知名游资累计净额排序">知名游资</th>
+                  <th class="num th-sort" data-sort-tbl="lxlist" data-sort-key="quant" title="点击按量化外资累计净额排序">量化外资</th>
+                  <th class="num th-sort" data-sort-tbl="lxlist" data-sort-key="ret" title="点击按拉萨散户累计净额排序">拉萨散户</th>
                 </tr>
               </thead>
               <tbody id="lx-list-tbody"></tbody>
@@ -981,5 +983,5 @@
   </aside>
 </div>
 
-<script src="{{ "js/invest-tools-xray.js" | relURL }}?v=20261220v15" defer></script>
-<script src="{{ "js/invest-tools.js" | relURL }}?v=20261220v15" defer></script>
+<script src="{{ "js/invest-tools-xray.js" | relURL }}?v=20261221v16" defer></script>
+<script src="{{ "js/invest-tools.js" | relURL }}?v=20261221v16" defer></script>

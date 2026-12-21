@@ -30,11 +30,14 @@
     fdPage: 1,
     fdSize: 25,
     selectedFundCode: "",
+    selectedFundHolds: [],
     fholdQuery: "",
     fholdType: "",
     fholdPage: 1,
     fholdSize: 25,
     ovFunds: [],
+    ovLastStocks: [],
+    ovLastCodes: [],
     lhbMode: "youzi", // youzi | inst
     yzCat: "youzi", // youzi | quant | retail
     yzDays: 30,
@@ -53,6 +56,18 @@
     thQuery: "",
     thPage: 1,
     thSize: 25,
+    // Table column-header sorting states (key + dir: "desc" | "asc")
+    sort: {
+      rank: { key: "cnt", dir: "desc" },
+      fd: { key: "ratio", dir: "desc" },
+      fhold: { key: "sum10", dir: "desc" },
+      fh: { key: "ratio", dir: "desc" },
+      ov: { key: "hits", dir: "desc" },
+      yz: { key: "td", dir: "desc" },
+      inst: { key: "net", dir: "desc" },
+      thtrend: { key: "d", dir: "desc" },
+      thlist: { key: "amt", dir: "desc" },
+    },
   };
 
   const $ = (id) => document.getElementById(id);
@@ -118,6 +133,67 @@
     t.classList.add("show");
     clearTimeout(showToast._tm);
     showToast._tm = setTimeout(() => t.classList.remove("show"), 2000);
+  }
+
+  /* ===================== SHARED TABLE SORTING HELPERS ===================== */
+  function sortRows(rows, sortState, getters, tieBreaker) {
+    if (!rows || !rows.length || !sortState || !sortState.key) return rows;
+    const getter = getters[sortState.key];
+    if (!getter) return rows;
+    const mul = sortState.dir === "asc" ? 1 : -1;
+    return rows.slice().sort((a, b) => {
+      const va = getter(a);
+      const vb = getter(b);
+      const aEmpty = va == null || va === "" || (typeof va === "number" && Number.isNaN(va));
+      const bEmpty = vb == null || vb === "" || (typeof vb === "number" && Number.isNaN(vb));
+      if (aEmpty && bEmpty) return tieBreaker ? tieBreaker(a, b) : 0;
+      if (aEmpty) return 1;
+      if (bEmpty) return -1;
+      let cmp = 0;
+      if (typeof va === "number" && typeof vb === "number") {
+        cmp = va - vb;
+      } else {
+        const sa = String(va);
+        const sb = String(vb);
+        // Fast ASCII compare for ISO dates (YYYY-MM-DD) & codes; zh-CN localeCompare for text
+        if (/^\d{4}-\d{2}-\d{2}/.test(sa) && /^\d{4}-\d{2}-\d{2}/.test(sb)) {
+          cmp = sa < sb ? -1 : sa > sb ? 1 : 0;
+        } else {
+          cmp = sa.localeCompare(sb, "zh-CN");
+        }
+      }
+      if (cmp !== 0) return cmp * mul;
+      return tieBreaker ? tieBreaker(a, b) : 0;
+    });
+  }
+
+  function syncSortHeaders(tblId, sortState) {
+    document.querySelectorAll(`th[data-sort-tbl="${tblId}"]`).forEach((th) => {
+      if (sortState && th.dataset.sortKey === sortState.key && sortState.dir) {
+        th.dataset.sortDir = sortState.dir;
+        th.setAttribute("aria-sort", sortState.dir === "asc" ? "ascending" : "descending");
+      } else {
+        delete th.dataset.sortDir;
+        th.removeAttribute("aria-sort");
+      }
+    });
+  }
+
+  function bindSortTable(tblId, getSortObj, onAfterToggle, ascDefaultKeys) {
+    const ascSet = new Set(ascDefaultKeys || []);
+    document.querySelectorAll(`th[data-sort-tbl="${tblId}"][data-sort-key]`).forEach((th) => {
+      th.addEventListener("click", () => {
+        const st = getSortObj();
+        const key = th.dataset.sortKey;
+        if (st.key === key) {
+          st.dir = st.dir === "desc" ? "asc" : "desc";
+        } else {
+          st.key = key;
+          st.dir = ascSet.has(key) ? "asc" : "desc";
+        }
+        onAfterToggle(st);
+      });
+    });
   }
 
   const TAB_PATHS = {
@@ -435,21 +511,27 @@
     }
 
     if (mode === "streak") {
-      items = items
-        .filter((r) => (r[8] || 0) >= 2)
-        .slice()
-        .sort((a, b) => (b[8] || 0) - (a[8] || 0) || (b[9] || 0) - (a[9] || 0) || b[3] - a[3]);
+      items = items.filter((r) => (r[8] || 0) >= 2);
     } else if (mode === "add") {
-      items = items
-        .filter((r) => r[4] > 0 && r[3] - r[4] > 0)
-        .slice()
-        .sort((a, b) => b[3] - b[4] - (a[3] - a[4]) || b[3] - a[3]);
+      items = items.filter((r) => r[4] > 0 && r[3] - r[4] > 0);
     } else if (mode === "cut") {
-      items = items
-        .filter((r) => r[4] > 0 && r[3] - r[4] < 0)
-        .slice()
-        .sort((a, b) => a[3] - a[4] - (b[3] - b[4]) || b[4] - a[4]);
+      items = items.filter((r) => r[4] > 0 && r[3] - r[4] < 0);
     }
+
+    syncSortHeaders("rank", state.sort.rank);
+    items = sortRows(
+      items,
+      state.sort.rank,
+      {
+        name: (r) => r[1] || r[0],
+        ind: (r) => r[2] || "其他",
+        cnt: (r) => Number(r[3] || 0),
+        diff: (r) => (mode === "streak" && (r[8] || 0) >= 2 ? Number(r[9] || 0) : r[4] ? Number(r[3] - r[4]) : null),
+        maxR: (r) => Number(r[5] || 0),
+        chg: (r) => (r[7] != null ? Number(r[7]) : null),
+      },
+      (a, b) => (mode === "streak" ? (b[8] || 0) - (a[8] || 0) || (b[9] || 0) - (a[9] || 0) : 0) || b[3] - a[3]
+    );
 
     const total = items.length;
     const totalPages = Math.max(1, Math.ceil(total / state.rankSize));
@@ -642,14 +724,29 @@
         }
       }
       if (q && !`${fc} ${fn} ${ftype} ${mgr}`.toLowerCase().includes(q)) continue;
-      filtered.push({ origRank: i + 1, fc, fn, ftype, mgr, ratio, prevR });
+      const diffVal = prevR != null ? Number(ratio) - Number(prevR) : Number(ratio || 0);
+      filtered.push({ origRank: i + 1, fc, fn, ftype, mgr, ratio: Number(ratio || 0), prevR, diffVal });
     }
 
-    const total = filtered.length;
+    syncSortHeaders("fd", state.sort.fd);
+    const sorted = sortRows(
+      filtered,
+      state.sort.fd,
+      {
+        fn: (x) => x.fn || x.fc,
+        ftype: (x) => x.ftype || "",
+        mgr: (x) => x.mgr || "",
+        ratio: (x) => x.ratio,
+        diff: (x) => x.diffVal,
+      },
+      (a, b) => b.ratio - a.ratio
+    );
+
+    const total = sorted.length;
     const totalPages = Math.max(1, Math.ceil(total / state.fdSize));
     if (state.fdPage > totalPages) state.fdPage = totalPages;
     const offset = (state.fdPage - 1) * state.fdSize;
-    const slice = filtered.slice(offset, offset + state.fdSize);
+    const slice = sorted.slice(offset, offset + state.fdSize);
 
     if ($("fd-table-hint")) {
       $("fd-table-hint").textContent =
@@ -767,11 +864,25 @@
       return true;
     });
 
-    const total = matched.length;
+    syncSortHeaders("fhold", state.sort.fhold);
+    const sorted = sortRows(
+      matched,
+      state.sort.fhold,
+      {
+        fn: (f) => f[1] || f[0],
+        ftype: (f) => f[2] || "",
+        mgr: (f) => f[3] || "",
+        top1: (f) => f[5] || "",
+        sum10: (f) => Number(f[6] || 0),
+      },
+      (a, b) => Number(b[6] || 0) - Number(a[6] || 0)
+    );
+
+    const total = sorted.length;
     const totalPages = Math.max(1, Math.ceil(total / state.fholdSize));
     if (state.fholdPage > totalPages) state.fholdPage = totalPages;
     const offset = (state.fholdPage - 1) * state.fholdSize;
-    const slice = matched.slice(offset, offset + state.fholdSize);
+    const slice = sorted.slice(offset, offset + state.fholdSize);
 
     $("fhold-list-title").textContent = q
       ? `匹配「${state.fholdQuery}」的公募基金（共 ${total} 只）`
@@ -846,11 +957,29 @@
     $("fh-tbody").innerHTML = '<tr><td colspan="6" class="tools-empty">正在从 CDN 拉取前十大重仓股...</td></tr>';
 
     const holds = await loadFundHoldings(fc);
+    state.selectedFundHolds = holds || [];
+    renderSelectedFundHolds();
+  }
+
+  function renderSelectedFundHolds() {
+    const holds = state.selectedFundHolds || [];
     if (!holds.length) {
       $("fh-tbody").innerHTML = '<tr><td colspan="6" class="tools-empty">暂无重仓股明细</td></tr>';
       return;
     }
-    $("fh-tbody").innerHTML = holds
+    syncSortHeaders("fh", state.sort.fh);
+    const sorted = sortRows(
+      holds,
+      state.sort.fh,
+      {
+        name: (h) => h[1] || h[0],
+        ind: (h) => h[2] || "其他",
+        ratio: (h) => Number(h[3] || 0),
+        diff: (h) => (h[4] != null ? Number(h[3]) - Number(h[4]) : Number(h[3] || 0)),
+      },
+      (a, b) => Number(b[3] || 0) - Number(a[3] || 0)
+    );
+    $("fh-tbody").innerHTML = sorted
       .map((h, i) => {
         const [sym, sname, ind, ratio, prevR] = h;
         let chgHtml = '<span class="tools-badge-new">新进</span>';
@@ -1037,6 +1166,8 @@
     const allStocks = Object.values(aggMap).sort(
       (a, b) => b.hits.length - a.hits.length || b.totalRatio - a.totalRatio
     );
+    state.ovLastStocks = allStocks;
+    state.ovLastCodes = codes.slice();
     const crashedStocks = allStocks.filter((s) => s.hits.length >= 2);
     const top10Penetrated = allStocks
       .slice()
@@ -1081,7 +1212,25 @@
     $("ov-matrix-table").innerHTML = mHead + mBody;
 
     $("ov-stock-hint").textContent = `共穿透 ${allStocks.length} 只前十大重仓股（其中 ${crashedStocks.length} 只被 ≥2 只基金同时持有）`;
-    $("ov-stocks-tbody").innerHTML = allStocks
+    renderOverlapStocks();
+  }
+
+  function renderOverlapStocks() {
+    const allStocks = state.ovLastStocks || [];
+    const codes = state.ovLastCodes || [];
+    if (!allStocks.length || !codes.length) return;
+    syncSortHeaders("ov", state.sort.ov);
+    const sorted = sortRows(
+      allStocks,
+      state.sort.ov,
+      {
+        name: (s) => s.name || s.sym,
+        hits: (s) => s.hits.length,
+        avgRatio: (s) => s.totalRatio / codes.length,
+      },
+      (a, b) => b.hits.length - a.hits.length || b.totalRatio - a.totalRatio
+    );
+    $("ov-stocks-tbody").innerHTML = sorted
       .slice(0, 30)
       .map((s, idx) => {
         const avgRatio = s.totalRatio / codes.length;
@@ -1203,7 +1352,7 @@
 
     const q = (state.yzQuery || "").trim().toLowerCase();
     const sig = state.yzSignal;
-    const recs = (data.records || []).filter((r) => {
+    let recs = (data.records || []).filter((r) => {
       if (!validDates.has(r[0])) return false;
       const rCat = r[10] || "youzi";
       if (!state.yzSelected && rCat !== cat) return false;
@@ -1215,6 +1364,21 @@
       if (q && !`${r[1]} ${r[2]} ${r[3]} ${r[4]} ${r[5]} ${r[8]}`.toLowerCase().includes(q)) return false;
       return true;
     });
+
+    syncSortHeaders("yz", state.sort.yz);
+    recs = sortRows(
+      recs,
+      state.sort.yz,
+      {
+        td: (r) => r[0] || "",
+        sname: (r) => r[2] || r[1],
+        yzName: (r) => r[4] || "",
+        yzNet: (r) => Number(r[6] || 0),
+        stNet: (r) => Number(r[7] || 0),
+        instNet: (r) => (r[9] != null ? Number(r[9]) : null),
+      },
+      (a, b) => (b[0] > a[0] ? 1 : b[0] < a[0] ? -1 : Math.abs(b[6] || 0) - Math.abs(a[6] || 0))
+    );
 
     const total = recs.length;
     const totalPages = Math.max(1, Math.ceil(total / state.yzSize));
@@ -1320,7 +1484,20 @@
       if (q && !`${r[0]} ${r[1]} ${r[2]}`.toLowerCase().includes(q)) return false;
       return true;
     });
-    rows = rows.slice().sort((a, b) => (state.instDir === "buy" ? b[netIdx] - a[netIdx] : a[netIdx] - b[netIdx]));
+    syncSortHeaders("inst", state.sort.inst);
+    rows = sortRows(
+      rows,
+      state.sort.inst,
+      {
+        name: (r) => r[1] || r[0],
+        net: (r) => Number(r[netIdx] || 0),
+        hits: (r) => Number(r[hitIdx] || 0),
+        lastD: (r) => r[9] || "",
+        chg: (r) => (r[12] != null ? Number(r[12]) : null),
+        fcnt: (r) => Number(r[10] || 0),
+      },
+      (a, b) => (state.instDir === "buy" ? b[netIdx] - a[netIdx] : a[netIdx] - b[netIdx])
+    );
 
     const total = rows.length;
     const totalPages = Math.max(1, Math.ceil(total / state.instSize));
@@ -1428,9 +1605,28 @@
     if ($("th-trend-title") && data.trend && data.trend.length) {
       $("th-trend-title").textContent = `近 ${data.trend.length} 个交易日市场温度趋势`;
     }
-    $("th-trend-tbody").innerHTML = (data.trend || [])
-      .slice()
-      .reverse()
+    renderThermoTrend();
+    renderThermoList();
+  }
+
+  function renderThermoTrend() {
+    const data = cache.thermo;
+    if (!data || !data.trend) return;
+    syncSortHeaders("thtrend", state.sort.thtrend);
+    const rows = sortRows(
+      data.trend,
+      state.sort.thtrend,
+      {
+        d: (t) => t.d || "",
+        up: (t) => Number(t.up || 0),
+        dn: (t) => Number(t.dn || 0),
+        fl: (t) => Number(t.fl || 0),
+        med: (t) => Number(t.med || 0),
+        amt: (t) => Number(t.amt_yi || 0),
+      },
+      (a, b) => (b.d > a.d ? 1 : b.d < a.d ? -1 : 0)
+    );
+    $("th-trend-tbody").innerHTML = rows
       .map(
         (t) => `<tr>
         <td class="mono"><strong>${esc(t.d)}</strong></td>
@@ -1442,8 +1638,6 @@
       </tr>`
       )
       .join("");
-
-    renderThermoList();
   }
 
   function renderThermoList() {
@@ -1451,12 +1645,28 @@
     if (!data) return;
     const rawRows = data[state.thList] || [];
     const q = (state.thQuery || "").trim().toLowerCase();
-    const matched = [];
+    let matched = [];
     for (let i = 0; i < rawRows.length; i++) {
       const r = rawRows[i];
       if (q && !`${r[0]} ${r[1]} ${r[2]}`.toLowerCase().includes(q)) continue;
       matched.push({ rank: i + 1, row: r });
     }
+
+    syncSortHeaders("thlist", state.sort.thlist);
+    matched = sortRows(
+      matched,
+      state.sort.thlist,
+      {
+        name: (x) => x.row[1] || x.row[0],
+        cp: (x) => Number(x.row[3] || 0),
+        chg: (x) => Number(x.row[4] || 0),
+        amt: (x) => Number(x.row[5] || 0),
+        trn: (x) => Number(x.row[6] || 0),
+        amp: (x) => Number(x.row[7] || 0),
+        fcnt: (x) => Number(x.row[8] || 0),
+      },
+      (a, b) => a.rank - b.rank
+    );
 
     const total = matched.length;
     const totalPages = Math.max(1, Math.ceil(total / state.thSize));
@@ -1531,6 +1741,9 @@
       btn.addEventListener("click", () => {
         state.stockRankMode = btn.dataset.stockRank;
         state.rankPage = 1;
+        if (state.stockRankMode === "top") state.sort.rank = { key: "cnt", dir: "desc" };
+        else if (state.stockRankMode === "cut") state.sort.rank = { key: "diff", dir: "asc" };
+        else state.sort.rank = { key: "diff", dir: "desc" };
         document.querySelectorAll("[data-stock-rank]").forEach((b) => b.classList.toggle("active", b === btn));
         renderStockRanking();
         trackToolUse("fund");
@@ -1779,6 +1992,7 @@
       btn.addEventListener("click", () => {
         state.instDir = btn.dataset.instDir;
         state.instPage = 1;
+        state.sort.inst = { key: "net", dir: state.instDir === "buy" ? "desc" : "asc" };
         document.querySelectorAll("[data-inst-dir]").forEach((b) => b.classList.toggle("active", b === btn));
         renderInst();
       });
@@ -1793,6 +2007,10 @@
       btn.addEventListener("click", () => {
         state.thList = btn.dataset.thList;
         state.thPage = 1;
+        state.sort.thlist = {
+          key: state.thList === "top_turn" ? "trn" : state.thList === "top_amp" ? "amp" : "amt",
+          dir: "desc",
+        };
         document.querySelectorAll("[data-th-list]").forEach((b) => b.classList.toggle("active", b === btn));
         renderThermoList();
         trackToolUse("thermo");
@@ -1803,6 +2021,17 @@
       state.thPage = 1;
       renderThermoList();
     });
+
+    // Bind clickable column-header sorting for all 9 core tables
+    bindSortTable("rank", () => state.sort.rank, () => { state.rankPage = 1; renderStockRanking(); }, ["name", "ind"]);
+    bindSortTable("fd", () => state.sort.fd, () => { state.fdPage = 1; renderStockFunds(); }, ["fn", "ftype", "mgr"]);
+    bindSortTable("fhold", () => state.sort.fhold, () => { state.fholdPage = 1; renderFundHoldList(); }, ["fn", "ftype", "mgr", "top1"]);
+    bindSortTable("fh", () => state.sort.fh, () => renderSelectedFundHolds(), ["name", "ind"]);
+    bindSortTable("ov", () => state.sort.ov, () => renderOverlapStocks(), ["name"]);
+    bindSortTable("yz", () => state.sort.yz, () => { state.yzPage = 1; renderYouzi(); }, ["sname", "yzName"]);
+    bindSortTable("inst", () => state.sort.inst, () => { state.instPage = 1; renderInst(); }, ["name"]);
+    bindSortTable("thtrend", () => state.sort.thtrend, () => renderThermoTrend(), []);
+    bindSortTable("thlist", () => state.sort.thlist, () => { state.thPage = 1; renderThermoList(); }, ["name"]);
   }
 
   async function openOverlapWithFunds(codes) {
@@ -1820,6 +2049,9 @@
     clsNum,
     emStockBadge,
     renderPager,
+    sortRows,
+    syncSortHeaders,
+    bindSortTable,
     showToast,
     trackToolUse,
     switchTab,
