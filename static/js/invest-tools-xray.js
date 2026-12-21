@@ -426,8 +426,12 @@
     const { fetchJson } = core();
     if (!xCache.mgrMulti) {
       const tb = $("mg-list-tbody");
-      if (tb) tb.innerHTML = '<tr><td colspan="6" class="tools-empty">正在加载 619 位主动权益基金经理一拖多体检数据...</td></tr>';
+      if (tb) tb.innerHTML = '<tr><td colspan="6" class="tools-empty">正在加载全市场主动权益基金经理一拖多体检数据...</td></tr>';
       xCache.mgrMulti = await fetchJson("mgr_multi.json");
+      const allPill = $("mg-all-pill");
+      if (allPill && xCache.mgrMulti && xCache.mgrMulti.count) {
+        allPill.textContent = `全部 ${Number(xCache.mgrMulti.count).toLocaleString("en-US")} 位经理`;
+      }
     }
     return xCache.mgrMulti;
   }
